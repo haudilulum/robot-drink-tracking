@@ -302,15 +302,40 @@ mentah `(1, 4+nc, N)` lalu melakukan NMS sendiri.
 Ukuran: **nano** kalau tersedia, kalau hanya ada Small tetap boleh — selisih
 waktunya kecil di 320, tapi nano lebih ringan di RAM 1 GB.
 
-### 4d. Ekspor ke ONNX
+### 4d. Unduh bobot `.pt`, ekspor sendiri ke ONNX
 
-Di Roboflow: **Deploy → ONNX**, ukuran input **320×320**, tanpa NMS
-(*non-end-to-end*). Unduh, lalu di Pi:
+Unduhan ONNX langsung dari Roboflow memakai ukuran input saat training (biasanya
+640) dan tidak bisa diatur. Karena itu ambil **bobot `.pt`**, lalu ekspor sendiri
+supaya ukuran input dan bentuk keluaran sesuai robot.
+
+**Unduh `.pt`.** Kalau di halaman model ada tombol **Download Weights**, pilih
+PyTorch. Kalau tidak ada (paket gratis), pakai Python SDK — di Colab atau laptop:
+
+```python
+# pip install roboflow
+from roboflow import Roboflow
+rf = Roboflow(api_key="API_KEY_ANDA")          # Settings -> API Keys, jangan dibagikan
+model = rf.workspace().project("ID_PROJECT").version(1).models()[0]
+model.download()                                # -> weights.pt
+```
+
+`ID_PROJECT` ada di URL project (`app.roboflow.com/<workspace>/<ID_PROJECT>/...`),
+`version(1)` = nomor versi dataset yang dipakai training.
+
+**Ekspor ke ONNX** (Colab, karena butuh PyTorch):
+
+```python
+# pip install ultralytics
+from ultralytics import YOLO
+YOLO("weights.pt").export(format="onnx", imgsz=320, opset=12, simplify=True)
+# -> weights.onnx, keluaran (1, 6, 2100) = 4 kotak + 2 kelas
+```
+
+Lalu di Pi:
 
 ```bash
 mkdir -p models
-# salin hasil unduhan ke sini
-cp ~/unduhan/model.onnx models/teh_fanta.onnx
+cp ~/unduhan/weights.onnx models/teh_fanta.onnx
 ```
 
 Dua hal yang harus cocok, kalau tidak deteksi akan kosong atau kelas tertukar:
