@@ -283,6 +283,12 @@ satu contoh yang diduplikasi.
 5. Lihat mAP50 dan confusion matrix. Kalau kelas tertukar, tambah foto yang mirip
    dengan kasus yang salah, jangan menambah epoch.
 
+Satu peringatan soal angka mAP: Roboflow membagi train/valid/test secara acak
+per-gambar, bukan per-sesi foto. Kalau foto diambil beruntun (webcam menyala
+beberapa menit), frame yang hampir identik bisa jatuh ke train **dan** test, jadi
+model dinilai memakai pemandangan yang sudah ia lihat dan mAP terlihat lebih bagus
+dari kenyataan. Yang menentukan tetap uji di lantai pada tahap 5 — bukan angka mAP.
+
 ### 4c. Pilih arsitektur yang bisa jalan di `cv2.dnn`
 
 Roboflow menawarkan beberapa arsitektur; tidak semuanya bisa dipakai robot ini.
