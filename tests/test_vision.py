@@ -32,6 +32,59 @@ class TesPilihTarget(unittest.TestCase):
         self.assertIs(vision.pilih_target([jauh, dekat], "teh"), dekat)
 
 
+class _NetPalsu:
+    """Pengganti cv2.dnn.Net: mengembalikan tensor YOLO mentah (1, 4+nc, N) yang dikenal."""
+
+    def __init__(self, keluaran):
+        self.keluaran = keluaran
+
+    def setInput(self, _blob):
+        pass
+
+    def forward(self):
+        return self.keluaran
+
+
+@unittest.skipUnless(vision.ADA_CV, "butuh opencv + numpy")
+class TesParserYolo(unittest.TestCase):
+    """Cara membaca keluaran model, tanpa file ONNX."""
+
+    def detektor(self, kotak):
+        import numpy as np
+        n = len(C.YOLO_KELAS)
+        out = np.zeros((1, 4 + n, len(kotak)), dtype="float32")
+        for j, (cx, cy, w, h, kelas, skor) in enumerate(kotak):
+            s = C.YOLO_IMGSZ
+            out[0, :4, j] = (cx * s, cy * s, w * s, h * s)
+            out[0, 4 + kelas, j] = skor
+        det = vision.YoloDetector.__new__(vision.YoloDetector)
+        vision.DetektorKamera.__init__(det, None)
+        det.net = _NetPalsu(out)
+        return det
+
+    def test_cx_cy_adalah_titik_tengah_kotak(self):
+        # kotak di kanan-bawah: tengah (0.70, 0.60), lebar 0.20, tinggi 0.40
+        det = self.detektor([(0.70, 0.60, 0.20, 0.40, 1, 0.9)])
+        import numpy as np
+        d, = det.detect(np.zeros((240, 320, 3), "uint8"))
+        self.assertEqual(d.label, C.YOLO_KELAS[1])
+        self.assertAlmostEqual(d.cx, 0.70, places=3)
+        self.assertAlmostEqual(d.cy, 0.60, places=3)
+        self.assertAlmostEqual(d.w, 0.20, places=3)
+        self.assertAlmostEqual(d.h, 0.40, places=3)
+
+    def test_botol_di_tengah_frame_tidak_membuat_robot_belok(self):
+        det = self.detektor([(0.50, 0.50, 0.12, 0.55, 0, 0.8)])
+        import numpy as np
+        d, = det.detect(np.zeros((240, 320, 3), "uint8"))
+        self.assertAlmostEqual(d.cx - 0.5, 0.0, places=3)   # error kemudi = 0
+
+    def test_skor_di_bawah_ambang_dibuang(self):
+        det = self.detektor([(0.5, 0.5, 0.1, 0.3, 0, C.CONF_MIN - 0.05)])
+        import numpy as np
+        self.assertEqual(det.detect(np.zeros((240, 320, 3), "uint8")), [])
+
+
 class TesFake(unittest.TestCase):
     def test_fake_tidak_butuh_model(self):
         det = vision.make("fake")

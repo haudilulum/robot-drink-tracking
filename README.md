@@ -375,10 +375,12 @@ Semua angka ada di `config.py`. Nilai bawaan adalah titik awal, bukan hasil ukur
 Naikkan 0,05 tiap percobaan sampai robot bergerak mulus tanpa bergetar.
 Motor TT + 2S biasanya 0,30–0,40.
 
-**b. `W_BERHENTI` (0,48) dan `W_MULAI_PELAN` (0,30)** — jarak berhenti.
+**b. `W_BERHENTI` (0,18) dan `W_MULAI_PELAN` (0,11)** — jarak berhenti.
+Angka awal diambil dari dataset: botol berdiri ±4,8× lebih tinggi dari lebarnya,
+jadi saat `w` = 0,18 botol sudah mengisi ±90% tinggi frame.
 Letakkan botol pada jarak yang Anda inginkan (mis. 35 cm dari kamera), jalankan
 `.venv/bin/python main.py --debug foto/debug`, baca `w=` saat kotak menempel di botol, lalu
-set `W_BERHENTI` ke angka itu dan `W_MULAI_PELAN` = `W_BERHENTI` − 0,18.
+set `W_BERHENTI` ke angka itu dan `W_MULAI_PELAN` ≈ 0,6 × `W_BERHENTI`.
 
 **c. `DERAJAT_PER_DETIK` (90)** — kecepatan putar sebenarnya. Jalankan mode cari,
 hitung berapa detik robot berputar sampai 360° (12 langkah × 30°), lalu
@@ -540,8 +542,6 @@ Di Pi 3B+, YOLO nano ONNX 640×640 lewat `cv2.dnn` butuh **±1,2 s/frame** (teru
 
 ### E. Yang belum ada
 
-- **Model terlatih di repo ini** — `models/` kosong; dataset dan training
-  dikerjakan terpisah (tahap 4).
 - Sensor jarak sungguhan (VL53L0X/ultrasonik) sebagai pembanding lebar kotak.
 - Deteksi halangan saat maju (minimal bumper switch).
 - Log CSV per sesi (target, waktu tempuh, `w` akhir) untuk evaluasi.

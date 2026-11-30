@@ -46,8 +46,11 @@ SPEED_MIN = 0.35            # batas bawah yang masih menggerakkan roda (kalibras
 KOREKSI_MAKS = 0.45         # batas koreksi belok
 KP_BELOK = 0.85             # P-gain: error tengah frame -> belok
 SPEED_PUTAR = 0.50          # duty saat memutar badan untuk mencari
-W_MULAI_PELAN = 0.30        # lebar bbox / lebar frame saat mulai mengurangi gas
-W_BERHENTI = 0.48           # lebar bbox / lebar frame -> anggap sudah sampai
+W_MULAI_PELAN = 0.11        # lebar bbox / lebar frame saat mulai mengurangi gas
+W_BERHENTI = 0.18           # lebar bbox / lebar frame -> anggap sudah sampai
+                            # Dari dataset v3: botol berdiri setinggi ~4,8x lebarnya;
+                            # di w=0.18 tinggi kotak sudah ~0.9 frame. Di atas itu
+                            # botol keluar frame atas-bawah dan kamera hampir menabrak.
                             # lebar kotak = f * LEBAR_BOTOL / Z (Z = jarak), jadi
                             # ambang ini setara jarak berhenti tertentu: ukur
                             # sekali di lantai, catat w dari log --debug.

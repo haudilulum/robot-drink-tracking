@@ -148,10 +148,10 @@ class YoloDetector(DetektorKamera):
         simpan = cv2.dnn.NMSBoxes(kotak, skor, C.CONF_MIN, C.YOLO_NMS)
         hasil = []
         for i in np.array(simpan).flatten():
-            x, y, bw, bh = kotak[int(i)]
-            hasil.append(Deteksi(C.YOLO_KELAS[kelas[int(i)]],
-                                 C.clamp(x / C.YOLO_IMGSZ, 0, 1),
-                                 C.clamp(y / C.YOLO_IMGSZ, 0, 1),
+            x, y, bw, bh = kotak[int(i)]           # NMSBoxes butuh pojok kiri-atas,
+            hasil.append(Deteksi(C.YOLO_KELAS[kelas[int(i)]],   # Deteksi butuh titik tengah
+                                 C.clamp((x + bw / 2) / C.YOLO_IMGSZ, 0, 1),
+                                 C.clamp((y + bh / 2) / C.YOLO_IMGSZ, 0, 1),
                                  C.clamp(bw / C.YOLO_IMGSZ, 0, 1),
                                  C.clamp(bh / C.YOLO_IMGSZ, 0, 1),
                                  skor[int(i)]))

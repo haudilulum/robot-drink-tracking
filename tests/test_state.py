@@ -50,7 +50,13 @@ class DetUji:
         pass
 
 
-def kotak(label="teh", cx=0.5, w=0.2, conf=0.9):
+# Lebar kotak diturunkan dari config, bukan angka tetap: W_BERHENTI ikut dataset.
+W_JAUH = C.W_MULAI_PELAN * 0.8                        # masih jauh, gas penuh
+W_TENGAH = (C.W_MULAI_PELAN + C.W_BERHENTI) / 2       # sedang memperlambat
+W_LEWAT = C.W_BERHENTI * 1.3                          # sudah melewati ambang
+
+
+def kotak(label="teh", cx=0.5, w=W_JAUH, conf=0.9):
     return vision.Deteksi(label, cx, 0.5, w, w * 0.8, conf)
 
 
@@ -83,7 +89,7 @@ class TesMulai(unittest.TestCase):
         self.assertEqual(r.target, "fanta")
 
     def test_tombol_sama_saat_jalan_menghentikan(self):
-        r, hw, jam = robot_uji(DetUji([kotak(w=0.2)]))
+        r, hw, jam = robot_uji(DetUji([kotak(w=W_JAUH)]))
         hw.tekan("teh")
         r.step(None)
         jalankan(r, jam, 3)
@@ -95,7 +101,7 @@ class TesMulai(unittest.TestCase):
         self.assertIn(("stop",), hw.aksi)
 
     def test_tombol_lain_mengganti_target(self):
-        r, hw, jam = robot_uji(DetUji([kotak("teh", w=0.2)]))
+        r, hw, jam = robot_uji(DetUji([kotak("teh", w=W_JAUH)]))
         hw.tekan("teh")
         r.step(None)
         jalankan(r, jam, 3)
@@ -107,7 +113,7 @@ class TesMulai(unittest.TestCase):
 
 class TesSampai(unittest.TestCase):
     def test_menemukan_lalu_dekati_lalu_berhenti(self):
-        det = DetUji([kotak(w=0.2)])
+        det = DetUji([kotak(w=W_JAUH)])
         r, hw, jam = robot_uji(det)
         hw.tekan("teh")
         jalankan(r, jam, 1)          # step pertama: mulai
@@ -123,7 +129,7 @@ class TesSampai(unittest.TestCase):
         self.assertIn(("stop",), hw.aksi)
 
     def test_gas_turun_saat_mendekat(self):
-        r, hw, jam = robot_uji(DetUji([kotak(w=0.15)]))
+        r, hw, jam = robot_uji(DetUji([kotak(w=W_JAUH)]))
         hw.tekan("teh")
         jalankan(r, jam, 1)
         jalankan(r, jam, C.FRAME_STABIL)
@@ -136,7 +142,7 @@ class TesSampai(unittest.TestCase):
         self.assertLess(gas_dekat, gas_jauh)
 
     def test_belok_ke_arah_target(self):
-        r, hw, jam = robot_uji(DetUji([kotak(cx=0.85, w=0.2)]))
+        r, hw, jam = robot_uji(DetUji([kotak(cx=0.85, w=W_JAUH)]))
         hw.tekan("teh")
         jalankan(r, jam, 1)
         jalankan(r, jam, C.FRAME_STABIL)
@@ -155,7 +161,7 @@ class TesGagal(unittest.TestCase):
         self.assertEqual(hw.drive_terakhir, (0.0, 0.0))
 
     def test_timeout_dekati_menyerah(self):
-        r, hw, jam = robot_uji(DetUji([kotak(w=0.2)]))
+        r, hw, jam = robot_uji(DetUji([kotak(w=W_JAUH)]))
         hw.tekan("teh")
         jalankan(r, jam, 1)
         jalankan(r, jam, int(C.TIMEOUT_DEKATI_S / 0.05) + 5)
@@ -163,7 +169,7 @@ class TesGagal(unittest.TestCase):
         self.assertEqual(hw.drive_terakhir, (0.0, 0.0))
 
     def test_target_hilang_saat_dekati_kembali_cari(self):
-        det = DetUji([kotak(w=0.25)])
+        det = DetUji([kotak(w=W_TENGAH)])
         r, hw, jam = robot_uji(det)
         hw.tekan("teh")
         jalankan(r, jam, 1)
@@ -234,7 +240,7 @@ class TesTargetStatis(unittest.TestCase):
     """Botol tidak bergerak: deteksi putus sesaat bukan alasan berhenti."""
 
     def test_hilang_sesaat_tetap_maju(self):
-        det = DetUji([kotak(w=0.30)])
+        det = DetUji([kotak(w=W_TENGAH)])
         r, hw, jam = robot_uji(det)
         hw.tekan("teh")
         jalankan(r, jam, 1 + C.FRAME_STABIL + 2)      # masuk DEKATI lalu menggas
@@ -249,7 +255,7 @@ class TesTargetStatis(unittest.TestCase):
                          "perintah terakhir harus dilanjutkan, bukan stop")
 
     def test_setelah_grace_baru_cari_ulang(self):
-        det = DetUji([kotak(w=0.30)])
+        det = DetUji([kotak(w=W_TENGAH)])
         r, hw, jam = robot_uji(det)
         hw.tekan("teh")
         jalankan(r, jam, 1 + C.FRAME_STABIL + 2)
@@ -293,30 +299,30 @@ class TesJarakDariKotak(unittest.TestCase):
     """Jarak ditebak dari lebar kotak; dua penjaga harus bekerja."""
 
     def test_satu_frame_besar_tidak_membuat_berhenti(self):
-        det = DetUji([kotak(w=0.40)])
+        det = DetUji([kotak(w=W_TENGAH)])
         r, hw, jam = robot_uji(det)
         hw.tekan("teh")
         jalankan(r, jam, 1 + C.FRAME_STABIL + 2)
         self.assertEqual(r.state, "DEKATI")
 
-        det.daftar = [kotak(w=0.55)]        # satu deteksi kebetulan besar
+        det.daftar = [kotak(w=W_LEWAT)]        # satu deteksi kebetulan besar
         r.step(None)
         self.assertEqual(r.state, "DEKATI", "median menahan lonjakan satu frame")
 
-        jalankan(r, jam, 2)                 # 0.55 berulang -> memang sudah dekat
+        jalankan(r, jam, 2)                 # W_LEWAT berulang -> memang sudah dekat
         self.assertEqual(r.state, "IDLE")
 
     def test_kotak_terpotong_tepi_dianggap_sudah_dekat(self):
         # kanan kotak melewati tepi -> lebar terukur lebih kecil dari aslinya,
         # jadi tanpa penjaga robot akan terus maju menabrak botol
-        det = DetUji([kotak(cx=0.78, w=0.45)])
+        det = DetUji([kotak(cx=1.0 - C.W_BERHENTI * 0.45, w=C.W_BERHENTI * 0.9)])
         r, hw, jam = robot_uji(det)
         hw.tekan("teh")
         jalankan(r, jam, 1 + C.FRAME_STABIL + 2)
         self.assertEqual(r.state, "IDLE")
 
     def test_kotak_terpotong_tapi_kecil_tidak_menghentikan(self):
-        det = DetUji([kotak(cx=0.06, w=0.10)])
+        det = DetUji([kotak(cx=C.W_BERHENTI * 0.25, w=C.W_BERHENTI * 0.5)])
         r, hw, jam = robot_uji(det)
         hw.tekan("teh")
         jalankan(r, jam, 1 + C.FRAME_STABIL + 2)
