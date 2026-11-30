@@ -4,7 +4,9 @@ Alur:
     IDLE --PB1/PB2--> CARI (putar-periksa) --target stabil--> DEKATI --cukup dekat--> SAMPAI
     CARI --timeout--> GAGAL
     DEKATI --target hilang > GRACE--> CARI
-    Tekan tombol yang sama saat robot bergerak = berhenti.
+    Latching (PB_LATCHING=True): saklar OFF = berhenti; setelah sampai, matikan
+    lalu nyalakan lagi untuk pesanan berikutnya.
+    Momentary: tekan tombol yang sama saat robot bergerak = berhenti.
 
 Jalan di Pi        : .venv/bin/python main.py
 Laptop, webcam     : python main.py --no-motor --debug foto/debug
@@ -102,15 +104,35 @@ class Robot:
         return tanda * max(abs(nilai), C.SPEED_MIN)
 
     # ------------------------------------------------------------------- loop
+    def _tombol(self, pb):
+        """Satu event tombol -> perintah.
+
+        Momentary : tekan = mulai; tombol sama ditekan lagi = berhenti.
+        Latching  : saklar ON = cari botol itu; OFF = berhenti. Kalau saklar
+                    yang lain masih ON, robot pindah ke target itu.
+        """
+        if pb.endswith(hardware.LEPAS):                 # saklar latching dimatikan
+            nama = pb[: -len(hardware.LEPAS)]
+            if self.state == "IDLE" or nama != self.target:
+                return                                  # mis. OFF setelah sampai
+            lain = [n for n in self.hw.tombol_aktif() if n != nama]
+            if lain:
+                self.mulai(lain[0])
+            else:
+                self.berhenti(f"(saklar {nama} OFF)")
+            return
+        if self.state != "IDLE" and pb == self.target:
+            if not C.PB_LATCHING:
+                self.berhenti("(tombol sama ditekan lagi)")
+            return                                      # latching: sudah jalan
+        self.mulai(pb)                                  # tombol lain = ganti target
+
     def step(self, frame):
         t = self.jam()
 
         pb = self.hw.read_button()
         if pb:
-            if self.state != "IDLE" and pb == self.target:
-                self.berhenti("(tombol sama ditekan lagi)")
-                return
-            self.mulai(pb)                    # tombol lain = ganti target
+            self._tombol(pb)
             return
 
         if self.state == "IDLE":
@@ -309,6 +331,11 @@ def main(argv=None):
     print(f"mode={mode} visi={os.environ.get('VISION_BACKEND', C.VISION_BACKEND)} "
           f"berhenti_di_w={C.W_BERHENTI:.2f}")
     print("siap — PB1 = teh, PB2 = fanta. Ctrl-C untuk keluar.")
+    if C.PB_LATCHING:
+        # Saklar yang sudah ON saat program mulai TIDAK menggerakkan robot:
+        # setelah boot/crash robot tidak boleh langsung jalan sendiri.
+        for nama in robot.hw.tombol_aktif():
+            print(f"!! saklar {nama} sudah ON saat mulai — matikan lalu nyalakan lagi")
 
     t0 = time.monotonic()
     periode = 1.0 / max(1, C.LOOP_HZ)

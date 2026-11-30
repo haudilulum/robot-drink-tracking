@@ -35,6 +35,10 @@ PIN_PB_FANTA = 17            # PB2
 
 # ---------------------------------------------------------------- Tombol
 BOUNCE_S = 0.06             # debounce gpiozero; event-driven, tidak ada press yang hilang
+# Jenis tombol PB1/PB2:
+#   True  = latching (tekan-kunci): ON = cari botol itu, OFF = berhenti
+#   False = momentary (tekan-lepas): tekan = mulai, tekan tombol sama lagi = berhenti
+PB_LATCHING = True
 
 # ---------------------------------------------------------------- Motor (duty 0..1)
 SPEED_MAJU = 0.55           # kecepatan dasar saat mendekat

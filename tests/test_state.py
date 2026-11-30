@@ -5,6 +5,7 @@ Jalankan: python3 -m unittest discover -s tests -v
 
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -89,16 +90,18 @@ class TesMulai(unittest.TestCase):
         self.assertEqual(r.target, "fanta")
 
     def test_tombol_sama_saat_jalan_menghentikan(self):
-        r, hw, jam = robot_uji(DetUji([kotak(w=W_JAUH)]))
-        hw.tekan("teh")
-        r.step(None)
-        jalankan(r, jam, 3)
-        self.assertEqual(r.state, "DEKATI")
-        hw.tekan("teh")
-        r.step(None)
-        self.assertEqual(r.state, "IDLE")
-        self.assertEqual(hw.drive_terakhir, (0.0, 0.0))
-        self.assertIn(("stop",), hw.aksi)
+        # perilaku tombol momentary (tekan-lepas)
+        with mock.patch.object(C, "PB_LATCHING", False):
+            r, hw, jam = robot_uji(DetUji([kotak(w=W_JAUH)]))
+            hw.tekan("teh")
+            r.step(None)
+            jalankan(r, jam, 3)
+            self.assertEqual(r.state, "DEKATI")
+            hw.tekan("teh")
+            r.step(None)
+            self.assertEqual(r.state, "IDLE")
+            self.assertEqual(hw.drive_terakhir, (0.0, 0.0))
+            self.assertIn(("stop",), hw.aksi)
 
     def test_tombol_lain_mengganti_target(self):
         r, hw, jam = robot_uji(DetUji([kotak("teh", w=W_JAUH)]))
@@ -109,6 +112,67 @@ class TesMulai(unittest.TestCase):
         r.step(None)
         self.assertEqual(r.state, "CARI")
         self.assertEqual(r.target, "fanta")
+
+
+class TesLatching(unittest.TestCase):
+    """Saklar latching: posisi saklar = perintah (ON cari, OFF berhenti)."""
+
+    def setUp(self):
+        p = mock.patch.object(C, "PB_LATCHING", True)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_saklar_off_menghentikan(self):
+        r, hw, jam = robot_uji(DetUji([kotak(w=W_JAUH)]))
+        hw.tekan("teh")
+        jalankan(r, jam, 4)
+        self.assertEqual(r.state, "DEKATI")
+        hw.lepas("teh")
+        r.step(None)
+        self.assertEqual(r.state, "IDLE")
+        self.assertEqual(hw.drive_terakhir, (0.0, 0.0))
+
+    def test_saklar_on_berulang_tidak_menghentikan(self):
+        # pantulan kontak yang lolos debounce tidak boleh dibaca sebagai "stop"
+        r, hw, jam = robot_uji(DetUji([kotak(w=W_JAUH)]))
+        hw.tekan("teh")
+        jalankan(r, jam, 4)
+        hw.tekan("teh")
+        r.step(None)
+        self.assertEqual(r.state, "DEKATI")
+
+    def test_off_setelah_sampai_diabaikan(self):
+        r, hw, jam = robot_uji(DetUji([kotak(w=W_LEWAT)]))
+        hw.tekan("teh")
+        jalankan(r, jam, 1 + C.FRAME_STABIL + 4)
+        self.assertEqual(r.state, "IDLE")             # sudah sampai
+        hw.lepas("teh")                               # pengguna mematikan saklar
+        r.step(None)
+        self.assertEqual(r.state, "IDLE")
+        hw.tekan("teh")                               # pesanan berikutnya
+        r.step(None)
+        self.assertEqual(r.state, "CARI")
+
+    def test_off_saklar_lain_tidak_mengganggu(self):
+        r, hw, jam = robot_uji(DetUji([kotak(w=W_JAUH)]))
+        hw.tekan("teh")
+        jalankan(r, jam, 4)
+        hw.lepas("fanta")
+        r.step(None)
+        self.assertEqual(r.target, "teh")
+        self.assertEqual(r.state, "DEKATI")
+
+    def test_off_saat_saklar_lain_masih_on_pindah_target(self):
+        r, hw, jam = robot_uji(DetUji([kotak(w=W_JAUH)]))
+        hw.tekan("teh")
+        jalankan(r, jam, 2)
+        hw.tekan("fanta")                             # dua saklar ON, fanta terakhir
+        r.step(None)
+        self.assertEqual(r.target, "fanta")
+        hw.tombol_aktif = lambda: ["teh"]             # fanta dimatikan, teh masih ON
+        hw.lepas("fanta")
+        r.step(None)
+        self.assertEqual((r.state, r.target), ("CARI", "teh"))
 
 
 class TesSampai(unittest.TestCase):
