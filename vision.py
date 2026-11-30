@@ -2,7 +2,7 @@
 
 Setiap deteksi: (label, cx, cy, w, h, conf) dengan semua nilai ternormalisasi 0..1
 terhadap ukuran frame. ``w`` dipakai sebagai ukuran jarak: makin lebar kotak,
-makin dekat gelasnya.
+makin dekat botolnya.
 
 Backend yang tersedia (pilih di config.VISION_BACKEND atau --vision):
   yolo    : model 2 kelas ONNX lewat cv2.dnn, dijalankan di thread terpisah
@@ -160,7 +160,7 @@ class YoloDetector(DetektorKamera):
 
 # ------------------------------------------------------------------ backend fake
 class FakeDetector:
-    """Gelas target muncul setelah jeda, lalu membesar seolah didekati."""
+    """Botol target muncul setelah jeda, lalu membesar seolah didekati."""
 
     def __init__(self, jeda_s=0.5, langkah=0.035):
         self.target = None
@@ -205,7 +205,7 @@ class AsyncDetector:
     setiap kali memeriksa gambar, dan fase mencari menjadi tersendat.
 
     Hasil yang lebih tua dari ``batas_usang_s`` sengaja dibuang (dianggap target
-    hilang) supaya robot tidak mengejar posisi gelas yang sudah tidak berlaku.
+    hilang) supaya robot tidak mengejar posisi botol yang sudah tidak berlaku.
     """
 
     def __init__(self, dalam, jeda_s=None, batas_usang_s=None):
@@ -273,11 +273,11 @@ class AlurDetector:
 
     YOLO 416 di Pi 3B+ butuh ~1,75 s per deteksi (angka terukur di proyek
     human-tracking-robot-v2), jadi kotak yang dibiarkan diam akan tertinggal jauh
-    dari gelas begitu robot berbelok. Optical flow hanya ~5 ms/frame, sehingga
-    kotak tetap menempel di gelas pada setiap frame kamera; YOLO dipakai untuk
+    dari botol begitu robot berbelok. Optical flow hanya ~5 ms/frame, sehingga
+    kotak tetap menempel di botol pada setiap frame kamera; YOLO dipakai untuk
     mengunci ulang posisi + label, bukan untuk setiap frame.
 
-    Bila titik fitur habis (gelas tertutup, frame buram), kotak dilepas dan
+    Bila titik fitur habis (botol tertutup, frame buram), kotak dilepas dan
     detektor mengembalikan daftar kosong — state machine akan menanganinya
     sebagai target hilang, bukan mengejar posisi palsu.
     """

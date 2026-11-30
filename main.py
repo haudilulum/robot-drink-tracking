@@ -175,7 +175,7 @@ class Robot:
         d = vision.pilih_target(self.det.detect(frame), self.target)
 
         if d is None:
-            # Gelas tidak bergerak: deteksi yang putus sesaat (osilasi kamera,
+            # Botol tidak bergerak: deteksi yang putus sesaat (osilasi kamera,
             # bayangan, satu frame buram) bukan alasan berhenti. Lanjutkan
             # perintah terakhir supaya robot tidak berhenti-maju berulang.
             self.hw.drive(*self.perintah_ingat)
@@ -189,16 +189,16 @@ class Robot:
 
         self.t_lihat = t
 
-        # Jarak ditebak dari lebar kotak: w = f * LEBAR_GELAS / Z. Dua penjaga
+        # Jarak ditebak dari lebar kotak: w = f * LEBAR_BOTOL / Z. Dua penjaga
         # supaya tebakan ini tidak menipu:
-        #  - kotak menyentuh tepi kiri/kanan = gelas lebih lebar dari frame,
+        #  - kotak menyentuh tepi kiri/kanan = botol lebih lebar dari frame,
         #    lebarnya terpotong sehingga angkanya justru terlalu kecil;
         #  - nilai antar deteksi diratakan median supaya satu frame yang
         #    kebetulan besar tidak membuat robot berhenti.
         menyentuh_tepi = ((d.cx - d.w / 2) <= C.TEPI_FRAME or
                           (d.cx + d.w / 2) >= 1.0 - C.TEPI_FRAME)
         if menyentuh_tepi and d.w >= C.W_BERHENTI * 0.8:
-            self.log(f"gelas memenuhi frame (w={d.w:.2f}) -> sampai")
+            self.log(f"botol memenuhi frame (w={d.w:.2f}) -> sampai")
             self.sampai()
             return
         if not menyentuh_tepi:

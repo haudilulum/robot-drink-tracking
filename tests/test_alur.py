@@ -1,4 +1,4 @@
-"""Tes optical flow: kotak harus mengikuti gelas di antara dua deteksi YOLO."""
+"""Tes optical flow: kotak harus mengikuti botol di antara dua deteksi YOLO."""
 
 import pathlib
 import sys
@@ -13,7 +13,7 @@ import vision
 
 
 def kanvas(geser_x=0, geser_y=0, lebar=320, tinggi=240):
-    """Latar bertekstur + kotak bercorak; digeser meniru gerakan relatif gelas."""
+    """Latar bertekstur + kotak bercorak; digeser meniru gerakan relatif botol."""
     img = np.full((tinggi, lebar, 3), 40, np.uint8)
     acak = np.random.RandomState(7).randint(60, 200, (60, 60, 3)).astype(np.uint8)
     cv2.rectangle(img, (100 + geser_x, 90 + geser_y), (160 + geser_x, 150 + geser_y), (200, 200, 200), -1)
@@ -49,7 +49,7 @@ class TesAlur(unittest.TestCase):
     def test_kotak_mengikuti_gerakan(self):
         alur = vision.AlurDetector(DetSekali(self.det_masuk), aktif=True)
         alur.detect(kanvas(0, 0))                       # deteksi pertama: kunci
-        hasil = alur.detect(kanvas(12, 8))              # gelas bergeser 12 px kanan
+        hasil = alur.detect(kanvas(12, 8))              # botol bergeser 12 px kanan
         self.assertEqual(len(hasil), 1)
         self.assertAlmostEqual(hasil[0].cx, 130 / 320 + 12 / 320, places=3)
         self.assertAlmostEqual(hasil[0].cy, 120 / 240 + 8 / 240, places=3)

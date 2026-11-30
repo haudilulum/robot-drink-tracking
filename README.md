@@ -1,7 +1,7 @@
 # Robot Drink Tracking
 
 Robot beroda dua yang **mengantar pesanan**: tekan tombol, robot memutar badannya
-mencari gelas yang diminta, mendekatinya, lalu berhenti di depannya.
+mencari botol yang diminta, mendekatinya, lalu berhenti di depannya.
 
 - **PB1 → teh**, **PB2 → fanta**.
 - Teh dan fanta dibedakan oleh **model YOLO hasil latih sendiri** (Roboflow → ONNX),
@@ -14,7 +14,7 @@ mencari gelas yang diminta, mendekatinya, lalu berhenti di depannya.
 
 ```
 IDLE ──PB1/PB2──▶ CARI (putar 30°, diam, periksa, ulangi) ──target stabil──▶ DEKATI
-DEKATI ──gelas sudah cukup besar──▶ SAMPAI (stop) ──▶ IDLE
+DEKATI ──botol sudah cukup besar──▶ SAMPAI (stop) ──▶ IDLE
 DEKATI ──target hilang > 1 s──▶ CARI
 CARI   ──20 s tanpa target──▶ GAGAL ──▶ IDLE
 DEKATI ──30 s tak pernah sampai──▶ GAGAL ──▶ IDLE
@@ -129,8 +129,8 @@ yang tidak identik akan saling menyeret).
 ### Pemasangan kamera
 
 Kamera dipasang **tetap** di depan bodi, menghadap arah gerak, menunduk
-±10–20°, tinggi 15–20 cm dari lantai. Syarat praktis: gelas yang berjarak 1 m
-harus masuk frame dengan ukuran kotak minimal ±5% lebar frame. Kalau gelas di 1 m
+±10–20°, tinggi 15–20 cm dari lantai. Syarat praktis: botol yang berjarak 1 m
+harus masuk frame dengan ukuran kotak minimal ±5% lebar frame. Kalau botol di 1 m
 sudah menyentuh tepi frame, kemiringannya terlalu tajam — target akan terpotong
 tepat saat robot mendekat.
 
@@ -246,15 +246,13 @@ berputar ke arah yang benar.
 
 ## 4. Ambil dataset dan latih model di Roboflow
 
-Teh (cokelat) dan fanta (oranye/merah, bersoda) berbeda warna, tapi warna saja
-tetap bukan dasar yang aman: di bawah lampu kuning teh terlihat oranye, dan gelas
-yang isinya tinggal sedikit hampir bening. Model belajar dari **gelas, isi, dan
-konteksnya sekaligus**, jadi:
+Target berupa **dua botol berbeda dalam kondisi penuh**: botol teh dan botol
+fanta. Keduanya beda bentuk, warna isi, dan labelnya, jadi model punya banyak ciri
+untuk membedakan — tapi model hanya mengenali yang pernah ia lihat:
 
-- pakai gelas yang sama seperti saat demo, dalam kondisi terisi penuh **dan**
-  tinggal setengah;
-- kalau fanta disajikan di botol/kaleng, foto juga botol/kalengnya — model hanya
-  mengenali yang pernah ia lihat;
+- foto **botol yang sama persis** dengan yang dipakai saat demo, dalam kondisi
+  penuh (tutup terpasang seperti saat demo);
+- foto dari beberapa sisi: label menghadap kamera, menyamping, dan membelakangi;
 - ambil foto di bawah lampu ruangan tempat demo, bukan hanya di dekat jendela.
 
 ### 4a. Ambil foto (di laptop)
@@ -268,8 +266,8 @@ setinggi dan semiring seperti di bodi robot, lalu ambil foto dengan variasi:
 | Posisi di frame | kiri, tengah, kanan |
 | Cahaya | lampu ruangan, dekat jendela, sedikit gelap |
 | Latar | dua meja/lantai berbeda |
-| Pengganggu | ada gelas lain, ada tangan, meja kosong |
-| Sudut | gelas agak miring, sebagian terhalang |
+| Pengganggu | ada botol lain, ada tangan, meja kosong |
+| Sudut | botol agak miring, sebagian terhalang |
 
 Jumlah bukan target: **±60 foto bervariasi per kelas** (120 total) sudah cukup.
 300 foto hasil burst yang nyaris identik tidak menambah apa pun — bagi model itu
@@ -278,7 +276,7 @@ satu contoh yang diduplikasi.
 ### 4b. Label dan latih
 
 1. Buat project **Object Detection** di Roboflow, upload semua foto.
-2. Beri label `teh` dan `fanta`, satu kotak per gelas. Gelas yang bukan target
+2. Beri label `teh` dan `fanta`, satu kotak per botol. Botol yang bukan target
    **jangan dilabeli** (otomatis jadi latar).
 3. Split otomatis ±70/20/10, augmentasi cahaya + blur secukupnya.
 4. Train **YOLO11 nano** (Roboflow hosted atau Colab).
@@ -331,7 +329,7 @@ model harus seukuran. Konsekuensinya satu deteksi naik dari ±1 s ke ±4 s.
 
 Biarkan 10–20 detik, tekan Ctrl-C, lalu buka `foto/debug/`:
 
-- kotak harus menempel pada gelas, labelnya benar;
+- kotak harus menempel pada botol, labelnya benar;
 - angka `w=` pada log adalah lebar kotak (0..1) — ini yang nanti jadi ukuran jarak.
 
 Kalau tidak ada kotak sama sekali: turunkan `CONF_MIN` ke 0,20 dulu untuk memastikan
@@ -347,22 +345,22 @@ Naikkan 0,05 tiap percobaan sampai robot bergerak mulus tanpa bergetar.
 Motor TT + 2S biasanya 0,30–0,40.
 
 **b. `W_BERHENTI` (0,48) dan `W_MULAI_PELAN` (0,30)** — jarak berhenti.
-Letakkan gelas pada jarak yang Anda inginkan (mis. 35 cm dari kamera), jalankan
-`.venv/bin/python main.py --debug foto/debug`, baca `w=` saat kotak menempel di gelas, lalu
+Letakkan botol pada jarak yang Anda inginkan (mis. 35 cm dari kamera), jalankan
+`.venv/bin/python main.py --debug foto/debug`, baca `w=` saat kotak menempel di botol, lalu
 set `W_BERHENTI` ke angka itu dan `W_MULAI_PELAN` = `W_BERHENTI` − 0,18.
 
 **c. `DERAJAT_PER_DETIK` (90)** — kecepatan putar sebenarnya. Jalankan mode cari,
 hitung berapa detik robot berputar sampai 360° (12 langkah × 30°), lalu
-`DERAJAT_PER_DETIK = 360 / detik`. Menyapu lebih cepat dari ±45°/s membuat gelas
+`DERAJAT_PER_DETIK = 360 / detik`. Menyapu lebih cepat dari ±45°/s membuat botol
 terlewat di antara dua deteksi yang berjarak ±1 s.
 
 **d. `KP_BELOK` (0,85)** — koreksi belok. Terlalu besar: robot mengayun
-kiri-kanan. Terlalu kecil: gelas keluar frame sebelum sempat dikoreksi.
+kiri-kanan. Terlalu kecil: botol keluar frame sebelum sempat dikoreksi.
 
 Setelah empat angka ini benar, robot sudah memenuhi konsep: tekan tombol,
 menyapu mencari, mendekat, berhenti.
 
-Tandanya hanya gerak: **sampai** = robot diam tepat di depan gelas, **gagal** =
+Tandanya hanya gerak: **sampai** = robot diam tepat di depan botol, **gagal** =
 robot diam tanpa pernah mendekat (sebabnya ada di log).
 
 ## 7. Jalankan sebagai service
@@ -397,8 +395,8 @@ Semua logika bisa diuji tanpa Pi, kamera, atau model — cukup Python + OpenCV:
 `unittest discover` (56 tes, ±2 s) menjawab *"apakah satu aturan masih benar"* —
 satu tes untuk satu aturan, jadi kalau gagal, namanya langsung menunjuk penyebabnya.
 `uji_integrasi_dunia.py` menjawab *"apakah semuanya bekerja bersama"*: kamera
-sintetis menggeser gelas ke tengah saat robot berbelok dan membesarkannya saat
-robot maju, lalu memeriksa robot berhenti dengan gelas di tengah frame
+sintetis menggeser botol ke tengah saat robot berbelok dan membesarkannya saat
+robot maju, lalu memeriksa robot berhenti dengan botol di tengah frame
 (`cx_akhir=0.50`).
 
 Urutannya: unit test dulu. Kalau integrasi yang gagal tanpa unit test, Anda hanya
@@ -426,7 +424,7 @@ Tidak ada sensor jarak di proyek ini. Lebar kotak deteksi cukup karena geometri
 kamera biasa:
 
 ```
-lebar_piksel = f × LEBAR_GELAS / Z          (f = fokus dalam piksel, Z = jarak)
+lebar_piksel = f × LEBAR_BOTOL / Z          (f = fokus dalam piksel, Z = jarak)
 ```
 
 Jadi `w` berbanding terbalik dengan jarak: dua kali lebih dekat = kotak dua kali
@@ -440,17 +438,20 @@ Ketelitiannya: galat jarak ≈ galat lebar. Kotak bergetar 10% berarti jarak mel
   yang kebetulan besar tidak membuat robot berhenti terlalu awal;
 - kotak yang **menyentuh tepi frame** dianggap terpotong. Lebarnya justru terukur
   lebih kecil dari aslinya, jadi kalau `w` sudah ≥ 80% `W_BERHENTI` robot langsung
-  berhenti — tanpa ini ia akan terus maju menabrak gelas yang memenuhi pandangan.
+  berhenti — tanpa ini ia akan terus maju menabrak botol yang memenuhi pandangan.
 
-Batasnya: cara ini mengasumsikan ukuran gelas tetap. Kalau di demo dipakai gelas
-dengan ukuran berbeda jauh, setel `W_BERHENTI` untuk yang paling kecil.
+Batasnya: cara ini mengasumsikan lebar botol tetap. Botol teh dan fanta beda
+bentuk, jadi pada jarak yang sama lebar kotaknya sedikit berbeda dan robot
+berhenti di jarak yang sedikit berbeda pula. Setel `W_BERHENTI` dengan botol yang
+**lebih ramping**: botol yang lebih gemuk akan berhenti sedikit lebih jauh, bukan
+menabrak.
 
 ### B. Kenapa model terlatih, bukan ambang warna manual
 
-Membedakan dua benda yang pikselnya hampir sama tidak bisa dilakukan dengan batas
-warna: batas itu harus disetel ulang setiap kali lampu atau meja berubah, dan satu
-rentang untuk `teh` gampang tumpang tindih dengan `fanta`. Model belajar bentuk,
-tekstur, dan konteks sekaligus. Ongkosnya dataset berlabel dan satu kali training —
+Batas warna harus disetel ulang setiap kali lampu atau meja berubah: di bawah
+lampu kuning isi teh terlihat oranye, sehingga rentang untuk `teh` gampang tumpang
+tindih dengan `fanta`, dan benda oranye lain di ruangan ikut terdeteksi. Model
+belajar bentuk botol, label, dan warna isi sekaligus. Ongkosnya dataset berlabel dan satu kali training —
 itu sudah dikerjakan di tahap 4.
 
 Di Pi 3B+, YOLO nano ONNX 640×640 lewat `cv2.dnn` butuh **±1,2 s/frame** (terukur
@@ -459,8 +460,8 @@ Di Pi 3B+, YOLO nano ONNX 640×640 lewat `cv2.dnn` butuh **±1,2 s/frame** (teru
 - model berjalan di thread terpisah (`AsyncDetector`) — loop kendali tetap ±16 Hz,
   hasil lebih tua dari `ASYNC_BASI_S` dibuang;
 - kotak digeser optical flow Lucas-Kanade (±5 ms/frame) di antara dua deteksi
-  (`AlurDetector`), jadi kotak tetap menempel pada gelas meski robot berbelok;
-- karena gelas diam, deteksi yang putus sesaat bukan alasan berhenti: perintah
+  (`AlurDetector`), jadi kotak tetap menempel pada botol meski robot berbelok;
+- karena botol diam, deteksi yang putus sesaat bukan alasan berhenti: perintah
   terakhir dilanjutkan sampai `GRACE_HILANG_S` lewat.
 
 ### C. Berkas

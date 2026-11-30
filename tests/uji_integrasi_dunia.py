@@ -1,6 +1,6 @@
 """Uji integrasi: dunia sintetis closed-loop -> Robot (tanpa HSV, tanpa model).
 
-Gelas bergeser ke tengah saat robot berbelok dan membesar saat robot maju.
+Botol bergeser ke tengah saat robot berbelok dan membesar saat robot maju.
 Detektornya menggantikan model YOLO: ia membaca keadaan dunia langsung, jadi
 yang teruji adalah loop kendali — bukan akurasi model.
 """
@@ -22,13 +22,13 @@ def bgr(h, s=200, v=150):
 
 
 class Dunia:
-    """cx 0..1 posisi gelas di frame, u = ukuran gelas dalam piksel."""
+    """cx 0..1 posisi botol di frame, u = ukuran botol dalam piksel."""
 
     def __init__(self, h=12, cx=0.80, u=100):
         self.h, self.cx, self.u = h, cx, u
 
     def frame(self, kiri, kanan):
-        # berbelok menggeser gelas ke arah tengah; maju mendekatkan
+        # berbelok menggeser botol ke arah tengah; maju mendekatkan
         self.cx += (0.5 - self.cx) * 0.25 + (kanan - kiri) * 0.12
         self.cx = float(np.clip(self.cx, 0.05, 0.95))
         if (kiri + kanan) > 0:
@@ -49,7 +49,7 @@ class DetektorDunia:
 
     def read(self):
         kiri, kanan = self.hw.drive_terakhir
-        self.dunia.frame(kiri, kanan)      # gelas bergeser sesuai gerak robot
+        self.dunia.frame(kiri, kanan)      # botol bergeser sesuai gerak robot
         return self.dunia
 
     def detect(self, dunia):
@@ -96,7 +96,7 @@ def jalankan(label, cx_awal, hue=12):
     if hw.drive_terakhir != (0.0, 0.0):
         masalah.append("motor tidak berhenti")
     if abs(dunia.cx - 0.5) > 0.15:
-        masalah.append(f"berhenti saat gelas tidak di tengah (cx={dunia.cx:.2f})")
+        masalah.append(f"berhenti saat botol tidak di tengah (cx={dunia.cx:.2f})")
 
     arah_awal = "kanan" if cx_awal > 0.5 else "kiri"
     belok = [d for _, st, d, _, _ in jejak if st == "DEKATI"]
@@ -111,6 +111,6 @@ def jalankan(label, cx_awal, hue=12):
 
 
 ok = True
-ok &= jalankan("teh", 0.80)     # gelas di kanan
-ok &= jalankan("fanta", 0.15, hue=55)   # gelas hijau di kiri
+ok &= jalankan("teh", 0.80)     # botol di kanan
+ok &= jalankan("fanta", 0.15, hue=55)   # botol hijau di kiri
 sys.exit(0 if ok else 1)

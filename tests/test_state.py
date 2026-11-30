@@ -231,7 +231,7 @@ if __name__ == "__main__":
 
 
 class TesTargetStatis(unittest.TestCase):
-    """Gelas tidak bergerak: deteksi putus sesaat bukan alasan berhenti."""
+    """Botol tidak bergerak: deteksi putus sesaat bukan alasan berhenti."""
 
     def test_hilang_sesaat_tetap_maju(self):
         det = DetUji([kotak(w=0.30)])
@@ -308,7 +308,7 @@ class TesJarakDariKotak(unittest.TestCase):
 
     def test_kotak_terpotong_tepi_dianggap_sudah_dekat(self):
         # kanan kotak melewati tepi -> lebar terukur lebih kecil dari aslinya,
-        # jadi tanpa penjaga robot akan terus maju menabrak gelas
+        # jadi tanpa penjaga robot akan terus maju menabrak botol
         det = DetUji([kotak(cx=0.78, w=0.45)])
         r, hw, jam = robot_uji(det)
         hw.tekan("teh")

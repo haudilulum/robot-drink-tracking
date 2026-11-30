@@ -3,8 +3,8 @@
 Semua angka yang biasanya perlu disetel ada di file ini, jangan disebar ke file lain.
 Pin memakai penomoran BCM (bukan nomor fisik header).
 
-Teh (cokelat) dan fanta (oranye/merah, bersoda) dibedakan oleh model, bukan ambang
-warna: warna cairan berubah dengan lampu dan isi gelas (lihat README "Satu jalur").
+Target: botol teh dan botol fanta, kondisi penuh. Keduanya beda bentuk, label, dan
+warna isi; dibedakan oleh model, bukan ambang warna (lihat README "Satu jalur").
 Jalur yang dipakai: model YOLO hasil training (Roboflow/Colab) diekspor ke ONNX.
 Tidak ada ambang warna di proyek ini; tidak ada yang perlu dikalibrasi HSV.
 """
@@ -48,7 +48,7 @@ KP_BELOK = 0.85             # P-gain: error tengah frame -> belok
 SPEED_PUTAR = 0.50          # duty saat memutar badan untuk mencari
 W_MULAI_PELAN = 0.30        # lebar bbox / lebar frame saat mulai mengurangi gas
 W_BERHENTI = 0.48           # lebar bbox / lebar frame -> anggap sudah sampai
-                            # lebar kotak = f * LEBAR_GELAS / Z (Z = jarak), jadi
+                            # lebar kotak = f * LEBAR_BOTOL / Z (Z = jarak), jadi
                             # ambang ini setara jarak berhenti tertentu: ukur
                             # sekali di lantai, catat w dari log --debug.
 W_FILTER_N = 3              # median lebar N deteksi terakhir (tekan jitter)
