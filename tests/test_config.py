@@ -24,8 +24,8 @@ def semua_pin():
         "kanan depan mundur": C.PIN_MOTOR_KANAN_DEPAN_MUNDUR,
         "kanan belakang maju": C.PIN_MOTOR_KANAN_BELAKANG_MAJU,
         "kanan belakang mundur": C.PIN_MOTOR_KANAN_BELAKANG_MUNDUR,
-        "pb kopi": C.PIN_PB_KOPI,
         "pb teh": C.PIN_PB_TEH,
+        "pb fanta": C.PIN_PB_FANTA,
     }
 
 
@@ -53,7 +53,7 @@ class TesPin(unittest.TestCase):
 class TesPenggerak(unittest.TestCase):
     def test_empat_roda_tiap_motor_kanal_sendiri(self):
         # 4 motor butuh 8 pin: tidak ada yang diparalel
-        motor = [k for k in semua_pin() if k not in ("pb kopi", "pb teh")]
+        motor = [k for k in semua_pin() if k not in ("pb teh", "pb fanta")]
         self.assertEqual(len(motor), 8, motor)
 
     def test_lapisan_hardware_mendrive_empat_motor(self):
@@ -89,7 +89,7 @@ class TesJalurVisi(unittest.TestCase):
         self.assertEqual(C.VISION_BACKEND, "yolo")
 
     def test_dua_kelas_sesuai_urutan_training(self):
-        self.assertEqual(C.YOLO_KELAS, ["kopi", "teh"])
+        self.assertEqual(C.YOLO_KELAS, ["teh", "fanta"])
 
     def test_input_model_masuk_akal(self):
         self.assertIn(C.YOLO_IMGSZ, (320, 416, 640))

@@ -3,8 +3,8 @@
 Robot beroda dua yang **mengantar pesanan**: tekan tombol, robot memutar badannya
 mencari gelas yang diminta, mendekatinya, lalu berhenti di depannya.
 
-- **PB1 → kopi**, **PB2 → teh**.
-- Kopi dan teh dibedakan oleh **model YOLO hasil latih sendiri** (Roboflow → ONNX),
+- **PB1 → teh**, **PB2 → fanta**.
+- Teh dan fanta dibedakan oleh **model YOLO hasil latih sendiri** (Roboflow → ONNX),
   bukan ambang warna.
 - Target perangkat: **Raspberry Pi 3B+ (1 GB)**, Raspberry Pi OS **32-bit (Trixie)***,
   webcam USB, 2× driver MX1508, 4 motor DC gearbox (4WD).
@@ -66,8 +66,8 @@ dua tombol, dan jarak ditebak dari ukuran kotak deteksi.
 | modul 1 kanal B → **kiri belakang** | 25 (IN3) / 16 (IN4) | OUT3/OUT4 ke motor kiri belakang |
 | modul 2 kanal A → **kanan depan** | 5 (IN1) / 6 (IN2) | OUT1/OUT2 ke motor kanan depan |
 | modul 2 kanal B → **kanan belakang** | 19 (IN3) / 26 (IN4) | OUT3/OUT4 ke motor kanan belakang |
-| PB1 (kopi) | 17 | tombol ke GND, pull-up internal, tanpa resistor |
-| PB2 (teh) | 27 | idem |
+| PB1 (teh) | 17 | tombol ke GND, pull-up internal, tanpa resistor |
+| PB2 (fanta) | 27 | idem |
 
 ### Empat kanal, delapan pin
 
@@ -239,18 +239,23 @@ Cek kedua tombol tanpa menggerakkan motor:
 .venv/bin/python -c "import hardware;hw=hardware.make();print('tekan tombol (Ctrl-C keluar)');[print('  ->',hw.read_button()) or __import__('time').sleep(0.1) for _ in iter(int,1)]"
 ```
 
-Setiap tekanan PB1 harus mencetak `kopi`, PB2 mencetak `teh`.
+Setiap tekanan PB1 harus mencetak `teh`, PB2 mencetak `fanta`.
 
 ✅ **Lanjut kalau:** kamera memberi frame, kedua tombol terbaca, dan roda sudah
 berputar ke arah yang benar.
 
 ## 4. Ambil dataset dan latih model di Roboflow
 
-Isi kopi dan teh sama-sama cairan gelap, jadi warna cairan tidak membedakan
-keduanya. Yang membedakan adalah **gelas/penandanya** — karena itu model perlu
-melihat gelasnya, bukan cairannya. Beri ciri yang benar-benar terlihat beda
-(warna gelas, bentuk, atau stiker), kalau tidak akurasi training tidak akan
-menolong.
+Teh (cokelat) dan fanta (oranye/merah, bersoda) berbeda warna, tapi warna saja
+tetap bukan dasar yang aman: di bawah lampu kuning teh terlihat oranye, dan gelas
+yang isinya tinggal sedikit hampir bening. Model belajar dari **gelas, isi, dan
+konteksnya sekaligus**, jadi:
+
+- pakai gelas yang sama seperti saat demo, dalam kondisi terisi penuh **dan**
+  tinggal setengah;
+- kalau fanta disajikan di botol/kaleng, foto juga botol/kalengnya — model hanya
+  mengenali yang pernah ia lihat;
+- ambil foto di bawah lampu ruangan tempat demo, bukan hanya di dekat jendela.
 
 ### 4a. Ambil foto (di laptop)
 
@@ -273,7 +278,7 @@ satu contoh yang diduplikasi.
 ### 4b. Label dan latih
 
 1. Buat project **Object Detection** di Roboflow, upload semua foto.
-2. Beri label `kopi` dan `teh`, satu kotak per gelas. Gelas yang bukan target
+2. Beri label `teh` dan `fanta`, satu kotak per gelas. Gelas yang bukan target
    **jangan dilabeli** (otomatis jadi latar).
 3. Split otomatis ±70/20/10, augmentasi cahaya + blur secukupnya.
 4. Train **YOLO11 nano** (Roboflow hosted atau Colab).
@@ -307,13 +312,13 @@ Di Roboflow: **Deploy → ONNX**, ukuran input **320×320**, tanpa NMS
 ```bash
 mkdir -p models
 # salin hasil unduhan ke sini
-cp ~/unduhan/model.onnx models/kopi_teh.onnx
+cp ~/unduhan/model.onnx models/teh_fanta.onnx
 ```
 
 Dua hal yang harus cocok, kalau tidak deteksi akan kosong atau kelas tertukar:
 
 - `YOLO_IMGSZ` di `config.py` = ukuran input saat export (default `320`).
-- `YOLO_KELAS` = urutan kelas di `data.yaml` Roboflow (default `["kopi","teh"]`).
+- `YOLO_KELAS` = urutan kelas di `data.yaml` Roboflow (default `["teh","fanta"]`).
 
 Kalau export memakai 640, ubah `YOLO_IMGSZ = 640`; jangan biarkan 320 — blob dan
 model harus seukuran. Konsekuensinya satu deteksi naik dari ±1 s ke ±4 s.
@@ -382,7 +387,7 @@ Semua logika bisa diuji tanpa Pi, kamera, atau model — cukup Python + OpenCV:
 
 ```bash
 .venv/bin/python main.py --dry-run --seconds 10                  # PB1 otomatis, detektor palsu
-.venv/bin/python main.py --dry-run --seconds 10 --tombol-uji teh
+.venv/bin/python main.py --dry-run --seconds 10 --tombol-uji fanta
 .venv/bin/python -m unittest discover -s tests                   # 56 tes
 .venv/bin/python tests/uji_integrasi_dunia.py                    # loop tertutup dunia sintetis
 ```
@@ -444,7 +449,7 @@ dengan ukuran berbeda jauh, setel `W_BERHENTI` untuk yang paling kecil.
 
 Membedakan dua benda yang pikselnya hampir sama tidak bisa dilakukan dengan batas
 warna: batas itu harus disetel ulang setiap kali lampu atau meja berubah, dan satu
-rentang untuk `kopi` gampang tumpang tindih dengan `teh`. Model belajar bentuk,
+rentang untuk `teh` gampang tumpang tindih dengan `fanta`. Model belajar bentuk,
 tekstur, dan konteks sekaligus. Ongkosnya dataset berlabel dan satu kali training —
 itu sudah dikerjakan di tahap 4.
 
@@ -474,8 +479,8 @@ Di Pi 3B+, YOLO nano ONNX 640×640 lewat `cv2.dnn` butuh **±1,2 s/frame** (teru
 - **Deteksi selalu kosong padahal model ada** — cek `.venv/bin/python -c "import cv2;print(cv2.__version__)"`.
   Kalau yang muncul 4.x, itu OpenCV dari apt: model termuat tanpa error tapi
   hasil forward-nya salah. Pasang ulang `opencv-python-headless>=5.0` di venv.
-- **`model YOLO belum ada`** — ONNX belum ditaruh di `models/kopi_teh.onnx`.
-- **Kelas tertukar (kopi dianggap teh)** — `YOLO_KELAS` tidak sama urutan dengan
+- **`model YOLO belum ada`** — ONNX belum ditaruh di `models/teh_fanta.onnx`.
+- **Kelas tertukar (teh dianggap fanta)** — `YOLO_KELAS` tidak sama urutan dengan
   `data.yaml` Roboflow.
 - **Tidak ada deteksi sama sekali** — `YOLO_IMGSZ` tidak sama dengan ukuran input
   saat export; atau export memakai NMS/end-to-end sehingga bentuk outputnya beda.

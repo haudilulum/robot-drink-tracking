@@ -1,5 +1,5 @@
 [Unit]
-Description=Robot Drink Tracking (PB1 kopi / PB2 teh)
+Description=Robot Drink Tracking (PB1 teh / PB2 fanta)
 After=multi-user.target
 
 [Service]

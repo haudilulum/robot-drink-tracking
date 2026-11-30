@@ -19,17 +19,17 @@ AKAR = Path(__file__).resolve().parents[1]
 
 class TesPilihTarget(unittest.TestCase):
     def test_conf_di_bawah_ambang_ditolak(self):
-        det = vision.Deteksi("kopi", 0.5, 0.5, 0.1, 0.1, C.CONF_MIN - 0.01)
-        self.assertIsNone(vision.pilih_target([det], "kopi"))
+        det = vision.Deteksi("teh", 0.5, 0.5, 0.1, 0.1, C.CONF_MIN - 0.01)
+        self.assertIsNone(vision.pilih_target([det], "teh"))
 
     def test_label_lain_tidak_terpilih(self):
-        det = vision.Deteksi("teh", 0.5, 0.5, 0.4, 0.3, 0.99)
-        self.assertIsNone(vision.pilih_target([det], "kopi"))
+        det = vision.Deteksi("fanta", 0.5, 0.5, 0.4, 0.3, 0.99)
+        self.assertIsNone(vision.pilih_target([det], "teh"))
 
     def test_memilih_kotak_terbesar_walau_dua_kandidat(self):
-        jauh = vision.Deteksi("kopi", 0.2, 0.5, 0.04, 0.05, 0.60)
-        dekat = vision.Deteksi("kopi", 0.7, 0.5, 0.22, 0.26, 0.55)
-        self.assertIs(vision.pilih_target([jauh, dekat], "kopi"), dekat)
+        jauh = vision.Deteksi("teh", 0.2, 0.5, 0.04, 0.05, 0.60)
+        dekat = vision.Deteksi("teh", 0.7, 0.5, 0.22, 0.26, 0.55)
+        self.assertIs(vision.pilih_target([jauh, dekat], "teh"), dekat)
 
 
 class TesFake(unittest.TestCase):
@@ -37,7 +37,7 @@ class TesFake(unittest.TestCase):
         det = vision.make("fake")
         self.assertIsInstance(det, vision.FakeDetector)
         det.jeda_s = 0                        # jangan tunggu setengah detik
-        det.set_target("teh")
+        det.set_target("fanta")
         self.assertTrue(det.detect(None))
 
     def test_backend_tidak_dikenal(self):
@@ -68,7 +68,7 @@ class TesSatuJalur(unittest.TestCase):
 
     def test_backend_default_yolo(self):
         self.assertEqual(C.VISION_BACKEND, "yolo")
-        self.assertEqual(C.YOLO_KELAS, ["kopi", "teh"])
+        self.assertEqual(C.YOLO_KELAS, ["teh", "fanta"])
 
 
 if __name__ == "__main__":

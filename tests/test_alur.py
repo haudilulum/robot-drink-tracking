@@ -44,7 +44,7 @@ class DetSekali:
 
 class TesAlur(unittest.TestCase):
     def setUp(self):
-        self.det_masuk = [vision.Deteksi("kopi", 130 / 320, 120 / 240, 60 / 320, 60 / 240, 0.9)]
+        self.det_masuk = [vision.Deteksi("teh", 130 / 320, 120 / 240, 60 / 320, 60 / 240, 0.9)]
 
     def test_kotak_mengikuti_gerakan(self):
         alur = vision.AlurDetector(DetSekali(self.det_masuk), aktif=True)
@@ -55,7 +55,7 @@ class TesAlur(unittest.TestCase):
         self.assertAlmostEqual(hasil[0].cy, 120 / 240 + 8 / 240, places=3)
         hasil = alur.detect(kanvas(24, 16))             # bergeser lagi
         self.assertAlmostEqual(hasil[0].cx, 130 / 320 + 24 / 320, places=3)
-        self.assertEqual(hasil[0].label, "kopi")         # label dipertahankan
+        self.assertEqual(hasil[0].label, "teh")         # label dipertahankan
         alur.close()
 
     def test_kotak_dilepas_saat_frame_kehilangan_tekstur(self):
@@ -69,10 +69,10 @@ class TesAlur(unittest.TestCase):
     def test_deteksi_baru_menimpa_kotak_lama(self):
         alur = vision.AlurDetector(DetSekali(self.det_masuk), aktif=True)
         alur.detect(kanvas(0, 0))
-        baru = [vision.Deteksi("teh", 0.80, 0.20, 0.10, 0.10, 0.8)]
+        baru = [vision.Deteksi("fanta", 0.80, 0.20, 0.10, 0.10, 0.8)]
         alur.dalam.kotak = baru
         hasil = alur.detect(kanvas(0, 0))
-        self.assertEqual(hasil[0].label, "teh")
+        self.assertEqual(hasil[0].label, "fanta")
         self.assertAlmostEqual(hasil[0].cx, 0.80)
         alur.close()
 

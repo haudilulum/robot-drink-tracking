@@ -32,7 +32,7 @@ class Hardware:
                                     backward=C.PIN_MOTOR_KANAN_BELAKANG_MUNDUR)
         self._antrian = deque()
         self.pb = {}
-        for nama, pin in (("kopi", C.PIN_PB_KOPI), ("teh", C.PIN_PB_TEH)):
+        for nama, pin in (("teh", C.PIN_PB_TEH), ("fanta", C.PIN_PB_FANTA)):
             tombol = Button(pin, pull_up=True, bounce_time=C.BOUNCE_S)
             tombol.when_pressed = (lambda n=nama: self._antrian.append(n))
             self.pb[nama] = tombol

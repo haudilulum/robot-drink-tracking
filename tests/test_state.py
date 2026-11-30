@@ -50,7 +50,7 @@ class DetUji:
         pass
 
 
-def kotak(label="kopi", cx=0.5, w=0.2, conf=0.9):
+def kotak(label="teh", cx=0.5, w=0.2, conf=0.9):
     return vision.Deteksi(label, cx, 0.5, w, w * 0.8, conf)
 
 
@@ -69,47 +69,47 @@ def jalankan(r, jam, langkah, dt=0.05):
 
 
 class TesMulai(unittest.TestCase):
-    def test_pb_kopi_masuk_cari(self):
+    def test_pb_teh_masuk_cari(self):
         r, hw, jam = robot_uji()
-        hw.tekan("kopi")
-        r.step(None)
-        self.assertEqual(r.state, "CARI")
-        self.assertEqual(r.target, "kopi")
-
-    def test_pb_teh_memilih_target_teh(self):
-        r, hw, _ = robot_uji()
         hw.tekan("teh")
         r.step(None)
+        self.assertEqual(r.state, "CARI")
         self.assertEqual(r.target, "teh")
+
+    def test_pb_fanta_memilih_target_fanta(self):
+        r, hw, _ = robot_uji()
+        hw.tekan("fanta")
+        r.step(None)
+        self.assertEqual(r.target, "fanta")
 
     def test_tombol_sama_saat_jalan_menghentikan(self):
         r, hw, jam = robot_uji(DetUji([kotak(w=0.2)]))
-        hw.tekan("kopi")
+        hw.tekan("teh")
         r.step(None)
         jalankan(r, jam, 3)
         self.assertEqual(r.state, "DEKATI")
-        hw.tekan("kopi")
+        hw.tekan("teh")
         r.step(None)
         self.assertEqual(r.state, "IDLE")
         self.assertEqual(hw.drive_terakhir, (0.0, 0.0))
         self.assertIn(("stop",), hw.aksi)
 
     def test_tombol_lain_mengganti_target(self):
-        r, hw, jam = robot_uji(DetUji([kotak("kopi", w=0.2)]))
-        hw.tekan("kopi")
-        r.step(None)
-        jalankan(r, jam, 3)
+        r, hw, jam = robot_uji(DetUji([kotak("teh", w=0.2)]))
         hw.tekan("teh")
         r.step(None)
+        jalankan(r, jam, 3)
+        hw.tekan("fanta")
+        r.step(None)
         self.assertEqual(r.state, "CARI")
-        self.assertEqual(r.target, "teh")
+        self.assertEqual(r.target, "fanta")
 
 
 class TesSampai(unittest.TestCase):
     def test_menemukan_lalu_dekati_lalu_berhenti(self):
         det = DetUji([kotak(w=0.2)])
         r, hw, jam = robot_uji(det)
-        hw.tekan("kopi")
+        hw.tekan("teh")
         jalankan(r, jam, 1)          # step pertama: mulai
         jalankan(r, jam, C.FRAME_STABIL)
         self.assertEqual(r.state, "DEKATI")
@@ -124,7 +124,7 @@ class TesSampai(unittest.TestCase):
 
     def test_gas_turun_saat_mendekat(self):
         r, hw, jam = robot_uji(DetUji([kotak(w=0.15)]))
-        hw.tekan("kopi")
+        hw.tekan("teh")
         jalankan(r, jam, 1)
         jalankan(r, jam, C.FRAME_STABIL)
         r.step(None)
@@ -137,7 +137,7 @@ class TesSampai(unittest.TestCase):
 
     def test_belok_ke_arah_target(self):
         r, hw, jam = robot_uji(DetUji([kotak(cx=0.85, w=0.2)]))
-        hw.tekan("kopi")
+        hw.tekan("teh")
         jalankan(r, jam, 1)
         jalankan(r, jam, C.FRAME_STABIL)
         r.step(None)
@@ -148,7 +148,7 @@ class TesSampai(unittest.TestCase):
 class TesGagal(unittest.TestCase):
     def test_timeout_cari_menyerah(self):
         r, hw, jam = robot_uji(DetUji([]))
-        hw.tekan("kopi")
+        hw.tekan("teh")
         r.step(None)
         jalankan(r, jam, int(C.TIMEOUT_CARI_S / 0.05) + 5)
         self.assertEqual(r.state, "IDLE")
@@ -156,7 +156,7 @@ class TesGagal(unittest.TestCase):
 
     def test_timeout_dekati_menyerah(self):
         r, hw, jam = robot_uji(DetUji([kotak(w=0.2)]))
-        hw.tekan("kopi")
+        hw.tekan("teh")
         jalankan(r, jam, 1)
         jalankan(r, jam, int(C.TIMEOUT_DEKATI_S / 0.05) + 5)
         self.assertEqual(r.state, "IDLE")
@@ -165,7 +165,7 @@ class TesGagal(unittest.TestCase):
     def test_target_hilang_saat_dekati_kembali_cari(self):
         det = DetUji([kotak(w=0.25)])
         r, hw, jam = robot_uji(det)
-        hw.tekan("kopi")
+        hw.tekan("teh")
         jalankan(r, jam, 1)
         jalankan(r, jam, C.FRAME_STABIL)
         self.assertEqual(r.state, "DEKATI")
@@ -180,7 +180,7 @@ class TesGagal(unittest.TestCase):
 class TesCariPutar(unittest.TestCase):
     def test_tidak_ketemu_memutar_badan(self):
         r, hw, jam = robot_uji(DetUji([]))
-        hw.tekan("kopi")
+        hw.tekan("teh")
         r.step(None)
         langkah = int((C.JEDA_PERIKSA_S + C.MIN_PUTAR_S) / 0.05) + 6
         jalankan(r, jam, langkah)
@@ -190,7 +190,7 @@ class TesCariPutar(unittest.TestCase):
 
     def test_arah_putar_berbalik_setelah_satu_putaran(self):
         r, hw, jam = robot_uji(DetUji([]))
-        hw.tekan("kopi")
+        hw.tekan("teh")
         r.step(None)
         arah_awal = r.arah
         for _ in range(C.LANGKAH_PER_ARAH):
@@ -211,7 +211,7 @@ class TesDuty(unittest.TestCase):
 class TesFakeDetector(unittest.TestCase):
     def test_target_membesar_sampai_ambang(self):
         det = vision.FakeDetector(jeda_s=0, langkah=0.05)
-        det.set_target("kopi")
+        det.set_target("teh")
         w_awal = None
         for _ in range(20):
             d = det.detect(None)
@@ -236,7 +236,7 @@ class TesTargetStatis(unittest.TestCase):
     def test_hilang_sesaat_tetap_maju(self):
         det = DetUji([kotak(w=0.30)])
         r, hw, jam = robot_uji(det)
-        hw.tekan("kopi")
+        hw.tekan("teh")
         jalankan(r, jam, 1 + C.FRAME_STABIL + 2)      # masuk DEKATI lalu menggas
         self.assertEqual(r.state, "DEKATI")
         self.assertNotEqual(hw.drive_terakhir, (0.0, 0.0))
@@ -251,7 +251,7 @@ class TesTargetStatis(unittest.TestCase):
     def test_setelah_grace_baru_cari_ulang(self):
         det = DetUji([kotak(w=0.30)])
         r, hw, jam = robot_uji(det)
-        hw.tekan("kopi")
+        hw.tekan("teh")
         jalankan(r, jam, 1 + C.FRAME_STABIL + 2)
         det.daftar = []
         langkah = int(C.GRACE_HILANG_S / 0.05) + 3
@@ -272,7 +272,7 @@ class TesGenerasiStabil(unittest.TestCase):
     def test_hasil_basi_tidak_dihitung_sebagai_frame_baru(self):
         det = DetUjiBasi([kotak()])
         r, hw, jam = robot_uji(det)
-        hw.tekan("kopi")
+        hw.tekan("teh")
         jalankan(r, jam, 20)
         self.assertEqual(r.state, "CARI",
                          "satu deteksi basi tidak boleh langsung mengunci target")
@@ -280,7 +280,7 @@ class TesGenerasiStabil(unittest.TestCase):
     def test_generasi_baru_mengunci_target(self):
         det = DetUjiBasi([kotak()])
         r, hw, jam = robot_uji(det)
-        hw.tekan("kopi")
+        hw.tekan("teh")
         r.step(None)                       # langkah ini hanya membaca tombol
         for i in range(C.FRAME_STABIL):
             det.generasi = 10 + i
@@ -295,7 +295,7 @@ class TesJarakDariKotak(unittest.TestCase):
     def test_satu_frame_besar_tidak_membuat_berhenti(self):
         det = DetUji([kotak(w=0.40)])
         r, hw, jam = robot_uji(det)
-        hw.tekan("kopi")
+        hw.tekan("teh")
         jalankan(r, jam, 1 + C.FRAME_STABIL + 2)
         self.assertEqual(r.state, "DEKATI")
 
@@ -311,14 +311,14 @@ class TesJarakDariKotak(unittest.TestCase):
         # jadi tanpa penjaga robot akan terus maju menabrak gelas
         det = DetUji([kotak(cx=0.78, w=0.45)])
         r, hw, jam = robot_uji(det)
-        hw.tekan("kopi")
+        hw.tekan("teh")
         jalankan(r, jam, 1 + C.FRAME_STABIL + 2)
         self.assertEqual(r.state, "IDLE")
 
     def test_kotak_terpotong_tapi_kecil_tidak_menghentikan(self):
         det = DetUji([kotak(cx=0.06, w=0.10)])
         r, hw, jam = robot_uji(det)
-        hw.tekan("kopi")
+        hw.tekan("teh")
         jalankan(r, jam, 1 + C.FRAME_STABIL + 2)
         self.assertEqual(r.state, "DEKATI")
         self.assertEqual(len(r.lebar_riwayat), 0,

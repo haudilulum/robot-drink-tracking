@@ -1,4 +1,4 @@
-"""State machine robot kopi-teh.
+"""State machine robot teh-fanta.
 
 Alur:
     IDLE --PB1/PB2--> CARI (putar-periksa) --target stabil--> DEKATI --cukup dekat--> SAMPAI
@@ -234,13 +234,13 @@ class Robot:
 def _jadwal_dry_run(hw, t_mulai, saat=1.0, tombol=None):
     """Suntik satu tekanan tombol pada mode --dry-run."""
     if hasattr(hw, "tekan") and time.monotonic() - t_mulai > saat:
-        hw.tekan(tombol or os.environ.get("ROBOT_FAKE_PB", "kopi"))
+        hw.tekan(tombol or os.environ.get("ROBOT_FAKE_PB", "teh"))
         return True
     return False
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Robot pencari kopi/teh (Pi 3B+)")
+    ap = argparse.ArgumentParser(description="Robot pencari teh/fanta (Pi 3B+)")
     ap.add_argument("--dry-run", action="store_true",
                     help="tanpa GPIO dan kamera (hardware + visi palsu)")
     ap.add_argument("--seconds", type=float, default=0, help="batas waktu uji (detik)")
@@ -250,8 +250,8 @@ def main(argv=None):
     ap.add_argument("--debug", metavar="DIR", default=None,
                     help="simpan frame beranotasi tiap N frame")
     ap.add_argument("--debug-setiap", type=int, default=15)
-    ap.add_argument("--tombol-uji", default="kopi",
-                    choices=["kopi", "teh"], help="tombol yang disuntik saat --dry-run")
+    ap.add_argument("--tombol-uji", default="teh",
+                    choices=["teh", "fanta"], help="tombol yang disuntik saat --dry-run")
     ap.add_argument("--diam", action="store_true", help="log hanya perpindahan state")
     args = ap.parse_args(argv)
 
@@ -269,7 +269,7 @@ def main(argv=None):
     print(f"visi={os.environ.get('VISION_BACKEND', C.VISION_BACKEND)} "
 
           f"berhenti_di_w={C.W_BERHENTI:.2f}")
-    print("siap — PB1 = kopi, PB2 = teh. Ctrl-C untuk keluar.")
+    print("siap — PB1 = teh, PB2 = fanta. Ctrl-C untuk keluar.")
 
     t0 = time.monotonic()
     periode = 1.0 / max(1, C.LOOP_HZ)

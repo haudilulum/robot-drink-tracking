@@ -43,7 +43,7 @@ class Dunia:
 class DetektorDunia:
     """Pengganti model YOLO: kotak diambil dari keadaan dunia, bukan dari piksel."""
 
-    def __init__(self, dunia, hw, label="kopi"):
+    def __init__(self, dunia, hw, label="teh"):
         self.dunia, self.hw, self.label = dunia, hw, label
         self.generasi = 0
 
@@ -111,6 +111,6 @@ def jalankan(label, cx_awal, hue=12):
 
 
 ok = True
-ok &= jalankan("kopi", 0.80)     # gelas di kanan
-ok &= jalankan("teh", 0.15, hue=55)   # gelas hijau di kiri
+ok &= jalankan("teh", 0.80)     # gelas di kanan
+ok &= jalankan("fanta", 0.15, hue=55)   # gelas hijau di kiri
 sys.exit(0 if ok else 1)

@@ -24,7 +24,7 @@ class DetLambat:
     def detect(self, _frame):
         self.panggilan += 1
         time.sleep(self.tunda_s)
-        return [vision.Deteksi("kopi", 0.5, 0.5, 0.3, 0.25, 0.9)]
+        return [vision.Deteksi("teh", 0.5, 0.5, 0.3, 0.25, 0.9)]
 
     def close(self):
         self.ditutup = True

@@ -1,10 +1,10 @@
-"""Konfigurasi robot kopi-teh: PB1 -> cari & dekati kopi, PB2 -> cari & dekati teh.
+"""Konfigurasi robot teh-fanta: PB1 -> cari & dekati teh, PB2 -> cari & dekati fanta.
 
 Semua angka yang biasanya perlu disetel ada di file ini, jangan disebar ke file lain.
 Pin memakai penomoran BCM (bukan nomor fisik header).
 
-Catatan penting soal "membedakan kopi dan teh": isi kopi dan teh sama-sama cairan
-gelap, jadi warna cairan saja TIDAK cukup (lihat README "Satu jalur").
+Teh (cokelat) dan fanta (oranye/merah, bersoda) dibedakan oleh model, bukan ambang
+warna: warna cairan berubah dengan lampu dan isi gelas (lihat README "Satu jalur").
 Jalur yang dipakai: model YOLO hasil training (Roboflow/Colab) diekspor ke ONNX.
 Tidak ada ambang warna di proyek ini; tidak ada yang perlu dikalibrasi HSV.
 """
@@ -30,8 +30,8 @@ PIN_MOTOR_KANAN_DEPAN_MUNDUR = 6
 PIN_MOTOR_KANAN_BELAKANG_MAJU = 19
 PIN_MOTOR_KANAN_BELAKANG_MUNDUR = 26
 
-PIN_PB_KOPI = 17            # PB1, tombol ke GND, pull-up internal, tanpa resistor
-PIN_PB_TEH = 27             # PB2
+PIN_PB_TEH = 17              # PB1, tombol ke GND, pull-up internal, tanpa resistor
+PIN_PB_FANTA = 27            # PB2
 # GPIO 12, 18, 22 tidak dipakai.
 
 # GPIO12 sengaja tidak dipakai: kamera dipasang tetap di bodi, robot "melihat ke
@@ -77,7 +77,7 @@ KAMERA_BUFFER = 1           # selalu ambil frame terbaru, jangan antre frame lam
 WARMUP_FRAME = 10           # buang frame awal (kamera masih gelap/AE belum stabil)
 
 # ---------------------------------------------------------------- Visi
-# Satu jalur identifikasi: model YOLO 2 kelas (kopi, teh) hasil training sendiri,
+# Satu jalur identifikasi: model YOLO 2 kelas (teh, fanta) hasil training sendiri,
 # diekspor ke ONNX. Tidak ada ambang warna di proyek ini.
 #   "yolo" : model di thread terpisah + kotak dirapatkan optical flow
 #   "fake" : pengganti saat --dry-run (tanpa kamera, tanpa model)
@@ -86,8 +86,8 @@ VISION_BACKEND = "yolo"
 # Nama berkas bebas selama sama dengan isi models/. Yang wajib cocok adalah
 # YOLO_IMGSZ dengan ukuran input saat ekspor dan YOLO_KELAS dengan urutan kelas.
 # Arsitektur yang aman: YOLO11 nano/small (keluaran sama seperti YOLOv8).
-YOLO_MODEL_PATH = "models/kopi_teh.onnx"
-YOLO_KELAS = ["kopi", "teh"]     # urutan HARUS sama dengan saat training
+YOLO_MODEL_PATH = "models/teh_fanta.onnx"
+YOLO_KELAS = ["teh", "fanta"]     # urutan HARUS sama dengan saat training
 YOLO_IMGSZ = 320                 # 320 cukup; 640 terlalu berat untuk Pi 3B+
 YOLO_NMS = 0.45
 CONF_MIN = 0.35                  # ambang keyakinan deteksi

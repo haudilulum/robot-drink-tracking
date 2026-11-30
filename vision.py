@@ -395,7 +395,7 @@ def gambar_debug(frame, daftar):
         y0 = int((d.cy - d.h / 2) * tinggi)
         x1 = int((d.cx + d.w / 2) * lebar)
         y1 = int((d.cy + d.h / 2) * tinggi)
-        warna = (0, 200, 0) if d.label == "teh" else (0, 140, 255)
+        warna = (0, 200, 0) if d.label == "fanta" else (0, 140, 255)
         cv2.rectangle(frame, (x0, y0), (x1, y1), warna, 2)
         cv2.putText(frame, f"{d.label} {d.conf:.2f}", (x0, max(12, y0 - 6)),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, warna, 1, cv2.LINE_AA)
