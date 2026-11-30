@@ -31,7 +31,10 @@ class Kamera:
     def __init__(self, indeks=None, lebar=None, tinggi=None):
         if not ADA_CV:
             raise RuntimeError("opencv belum terpasang (sudo apt install python3-opencv)")
-        self.indeks = C.KAMERA_INDEKS if indeks is None else indeks
+        if indeks is None:
+            # --kamera di CLI (laptop sering bukan indeks 0)
+            indeks = int(os.environ.get("KAMERA_INDEKS", C.KAMERA_INDEKS))
+        self.indeks = indeks
         self.lebar = C.FRAME_W if lebar is None else lebar
         self.tinggi = C.FRAME_H if tinggi is None else tinggi
         self.cap = cv2.VideoCapture(self.indeks)

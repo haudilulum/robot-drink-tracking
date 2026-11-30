@@ -6,9 +6,10 @@ Alur:
     DEKATI --target hilang > GRACE--> CARI
     Tekan tombol yang sama saat robot bergerak = berhenti.
 
-Jalan di Pi      : python3 main.py
-Uji tanpa HW     : python3 main.py --dry-run --seconds 20
-Lihat gambar kotak: python3 main.py --debug --vision yolo
+Jalan di Pi        : .venv/bin/python main.py
+Laptop, webcam     : python main.py --no-motor --debug foto/debug
+Laptop, satu foto  : python main.py --foto botol.jpg --foto-keluar hasil.jpg
+Tanpa apa pun      : python main.py --dry-run --seconds 20
 """
 
 import argparse
@@ -239,10 +240,37 @@ def _jadwal_dry_run(hw, t_mulai, saat=1.0, tombol=None):
     return False
 
 
+def uji_foto(path, keluar=None):
+    """Jalankan model pada satu gambar. Untuk laptop: cek model tanpa kamera/GPIO."""
+    frame = vision.cv2.imread(path)
+    if frame is None:
+        print(f"gambar tidak bisa dibaca: {path}")
+        return 2
+    det = vision.YoloDetector()
+    daftar = det.detect(frame)
+    print(f"{path}: {len(daftar)} deteksi (CONF_MIN={C.CONF_MIN})")
+    for d in daftar:
+        print(f"  {d}  <- w={d.w:.2f} (berhenti di {C.W_BERHENTI:.2f})")
+    if not daftar:
+        print("  tidak ada kotak: cek CONF_MIN, YOLO_IMGSZ, atau versi OpenCV (harus 5.x)")
+    if keluar:
+        vision.cv2.imwrite(keluar, vision.gambar_debug(frame, daftar))
+        print(f"gambar beranotasi -> {keluar}")
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Robot pencari teh/fanta (Pi 3B+)")
     ap.add_argument("--dry-run", action="store_true",
                     help="tanpa GPIO dan kamera (hardware + visi palsu)")
+    ap.add_argument("--no-motor", action="store_true",
+                    help="kamera + model sungguhan, motor/GPIO dipalsukan (mode laptop)")
+    ap.add_argument("--kamera", type=int, default=None,
+                    help="indeks kamera (laptop sering bukan 0)")
+    ap.add_argument("--foto", metavar="FILE", default=None,
+                    help="uji model pada satu gambar lalu keluar")
+    ap.add_argument("--foto-keluar", metavar="FILE", default=None,
+                    help="simpan hasil --foto sebagai gambar beranotasi")
     ap.add_argument("--seconds", type=float, default=0, help="batas waktu uji (detik)")
     ap.add_argument("--vision", default=None,
                     choices=["yolo", "fake"],
@@ -255,19 +283,30 @@ def main(argv=None):
     ap.add_argument("--diam", action="store_true", help="log hanya perpindahan state")
     args = ap.parse_args(argv)
 
+    if args.kamera is not None:
+        os.environ["KAMERA_INDEKS"] = str(args.kamera)
+    if args.foto:
+        return uji_foto(args.foto, args.foto_keluar)
+
     if args.dry_run:
         os.environ["ROBOT_DRY"] = "1"
         os.environ["VISION_BACKEND"] = "fake"
     elif args.vision:
         os.environ["VISION_BACKEND"] = args.vision
+    if args.no_motor:
+        os.environ["ROBOT_DRY"] = "1"          # GPIO palsu, kamera + model tetap asli
     hardware.DRY = os.environ.get("ROBOT_DRY") == "1"
 
     if args.debug:
         os.makedirs(args.debug, exist_ok=True)
 
-    robot = Robot(verbose=not args.diam)
-    print(f"visi={os.environ.get('VISION_BACKEND', C.VISION_BACKEND)} "
-
+    try:
+        robot = Robot(verbose=not args.diam)
+    except RuntimeError as e:                   # kamera/model/OpenCV belum siap
+        print(f"!! {e}")
+        return 1
+    mode = "tanpa motor" if args.no_motor else ("dry-run" if args.dry_run else "Pi")
+    print(f"mode={mode} visi={os.environ.get('VISION_BACKEND', C.VISION_BACKEND)} "
           f"berhenti_di_w={C.W_BERHENTI:.2f}")
     print("siap — PB1 = teh, PB2 = fanta. Ctrl-C untuk keluar.")
 
@@ -278,7 +317,8 @@ def main(argv=None):
     try:
         while True:
             frame = robot.det.read()
-            if not sudah_disuntik and args.dry_run:
+            if not sudah_disuntik and (args.dry_run or args.no_motor):
+                # tanpa tombol fisik: tekan --tombol-uji otomatis setelah 1 s
                 sudah_disuntik = _jadwal_dry_run(robot.hw, t0, 1.0, args.tombol_uji)
             robot.step(frame)
 

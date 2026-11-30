@@ -4,7 +4,7 @@ Semua angka yang biasanya perlu disetel ada di file ini, jangan disebar ke file 
 Pin memakai penomoran BCM (bukan nomor fisik header).
 
 Target: botol teh dan botol fanta, kondisi penuh. Keduanya beda bentuk, label, dan
-warna isi; dibedakan oleh model, bukan ambang warna (lihat README "Satu jalur").
+warna isi; dibedakan oleh model, bukan ambang warna.
 Jalur yang dipakai: model YOLO hasil training (Roboflow/Colab) diekspor ke ONNX.
 Tidak ada ambang warna di proyek ini; tidak ada yang perlu dikalibrasi HSV.
 """
