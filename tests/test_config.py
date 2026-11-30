@@ -89,7 +89,7 @@ class TesJalurVisi(unittest.TestCase):
         self.assertEqual(C.VISION_BACKEND, "yolo")
 
     def test_dua_kelas_sesuai_urutan_training(self):
-        self.assertEqual(C.YOLO_KELAS, ["teh", "fanta"])
+        self.assertEqual(C.YOLO_KELAS, ["fanta", "teh"])
 
     def test_input_model_masuk_akal(self):
         self.assertIn(C.YOLO_IMGSZ, (320, 416, 640))

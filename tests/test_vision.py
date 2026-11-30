@@ -68,7 +68,7 @@ class TesSatuJalur(unittest.TestCase):
 
     def test_backend_default_yolo(self):
         self.assertEqual(C.VISION_BACKEND, "yolo")
-        self.assertEqual(C.YOLO_KELAS, ["teh", "fanta"])
+        self.assertEqual(C.YOLO_KELAS, ["fanta", "teh"])
 
 
 if __name__ == "__main__":

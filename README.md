@@ -341,7 +341,7 @@ cp ~/unduhan/weights.onnx models/teh_fanta.onnx
 Dua hal yang harus cocok, kalau tidak deteksi akan kosong atau kelas tertukar:
 
 - `YOLO_IMGSZ` di `config.py` = ukuran input saat export (default `320`).
-- `YOLO_KELAS` = urutan kelas di `data.yaml` Roboflow (default `["teh","fanta"]`).
+- `YOLO_KELAS` = urutan kelas di `data.yaml` Roboflow (dataset v3: `["fanta","teh"]` — Roboflow mengurutkan abjad).
 
 Kalau export memakai 640, ubah `YOLO_IMGSZ = 640`; jangan biarkan 320 — blob dan
 model harus seukuran. Konsekuensinya satu deteksi naik dari ±1 s ke ±4 s.
