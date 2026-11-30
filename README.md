@@ -296,19 +296,68 @@ menyapu mencari, mendekat, berhenti.
 Tandanya hanya gerak: **sampai** = robot diam tepat di depan botol, **gagal** =
 robot diam tanpa pernah mendekat (sebabnya ada di log).
 
-## 7. Jalankan sebagai service
+## 7. Menjalankan di Pi
 
-```bash
-sudo systemctl start robot-drink-tracking
-journalctl -u robot-drink-tracking -f
-```
+Ada dua cara. **Jangan jalankan keduanya sekaligus**: GPIO dan kamera hanya
+bisa dipakai satu proses.
 
-Service hidup sendiri saat boot. Hentikan dulu sebelum menjalankan `main.py`
-manual, supaya GPIO tidak dipakai dua proses sekaligus:
+| | Manual | Autostart (service) |
+|---|---|---|
+| Kapan | uji, kalibrasi, melihat log langsung | demo / pemakaian harian |
+| Mulai | ketik perintah lewat SSH | otomatis saat Pi dinyalakan |
+| Berhenti | Ctrl-C (atau SSH terputus) | `sudo systemctl stop ...` |
+| Log | langsung di terminal | `journalctl` |
+
+### 7a. Manual
+
+`install_pi.sh` sudah mengaktifkan autostart, jadi setelah boot service sudah
+berjalan. Hentikan dulu, lalu jalankan dari folder repo:
 
 ```bash
 sudo systemctl stop robot-drink-tracking
+cd ~/robot-drink-tracking
 .venv/bin/python main.py
+```
+
+Yang terlihat:
+
+```
+mode=Pi visi=yolo berhenti_di_w=0.18
+siap — PB1 = teh, PB2 = fanta. Ctrl-C untuk keluar.
+[CARI  ] tombol teh -> mulai mencari
+[DEKATI] target teh(cx=0.48, cy=0.60, w=0.09, h=0.42, c=0.81) -> dekati
+[DEKATI] sampai di teh
+```
+
+Tekan PB1/PB2 di robot seperti biasa. Ctrl-C menghentikan program dan motor.
+
+Opsi yang berguna saat manual:
+
+```bash
+.venv/bin/python main.py --debug foto/debug        # simpan frame berkotak tiap 15 frame
+.venv/bin/python main.py --diam                    # log hanya perpindahan state
+.venv/bin/python main.py --no-motor --tombol-uji teh   # roda diam, tombol otomatis
+```
+
+Program manual ikut mati kalau SSH terputus. Selesai uji, nyalakan lagi
+autostart dengan `sudo systemctl start robot-drink-tracking` (atau cukup reboot).
+
+### 7b. Autostart (service)
+
+```bash
+sudo systemctl start robot-drink-tracking      # jalankan sekarang
+sudo systemctl stop robot-drink-tracking       # hentikan
+sudo systemctl restart robot-drink-tracking    # setelah git pull / ubah config.py
+systemctl status robot-drink-tracking          # sedang jalan atau tidak
+journalctl -u robot-drink-tracking -f          # log langsung (Ctrl-C keluar log saja)
+```
+
+Service hidup sendiri setiap boot dan menyala ulang otomatis kalau program
+crash. Untuk mematikan / menghidupkan **autostart saat boot**:
+
+```bash
+sudo systemctl disable robot-drink-tracking    # boot berikutnya tidak jalan sendiri
+sudo systemctl enable robot-drink-tracking     # aktifkan lagi
 ```
 
 Kalau ada masalah, kirim keluaran `journalctl -u robot-drink-tracking -n 50`.
