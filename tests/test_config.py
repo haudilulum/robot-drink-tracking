@@ -39,10 +39,24 @@ class TesPin(unittest.TestCase):
         for nama, pin in semua_pin().items():
             self.assertTrue(0 <= pin <= 27, f"{nama} di GPIO{pin} tidak ada di header")
 
-    def test_gpio12_18_22_tidak_dipakai(self):
+    def test_pin_sisa_tidak_dipakai(self):
+        # setelah peta pin v2 (driver 5/6/13/19 + 20/21/16/26, PB 27/17),
+        # yang tersisa bebas: 12, 18, 22, 23, 24, 25
         terpakai = set(semua_pin().values())
-        for pin in (12, 18, 22):
+        for pin in (12, 18, 22, 23, 24, 25):
             self.assertNotIn(pin, terpakai, f"GPIO{pin} mestinya kosong")
+
+    def test_peta_pin_sesuai_kabel(self):
+        # kabel yang sudah terpasang di robot; ubah tes ini HANYA bila kabel dipindah
+        self.assertEqual(
+            [C.PIN_MOTOR_KIRI_DEPAN_MAJU, C.PIN_MOTOR_KIRI_DEPAN_MUNDUR,
+             C.PIN_MOTOR_KIRI_BELAKANG_MAJU, C.PIN_MOTOR_KIRI_BELAKANG_MUNDUR],
+            [5, 6, 13, 19], "driver 1 IN1..IN4")
+        self.assertEqual(
+            [C.PIN_MOTOR_KANAN_DEPAN_MAJU, C.PIN_MOTOR_KANAN_DEPAN_MUNDUR,
+             C.PIN_MOTOR_KANAN_BELAKANG_MAJU, C.PIN_MOTOR_KANAN_BELAKANG_MUNDUR],
+            [20, 21, 16, 26], "driver 2 IN1..IN4")
+        self.assertEqual((C.PIN_PB_TEH, C.PIN_PB_FANTA), (27, 17), "PB1, PB2")
 
     def test_pin_i2c_dan_uart_tidak_dipakai(self):
         # 0/1 = ID_SD/ID_SC (EEPROM), 14/15 = UART serial konsol

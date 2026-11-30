@@ -13,29 +13,25 @@ Tidak ada ambang warna di proyek ini; tidak ada yang perlu dikalibrasi HSV.
 # 4WD skid-steer: 4 motor, 4 kanal, tiap motor punya kanal sendiri (tidak ada yang
 # diparalel). Dua modul MX1508 x 2 kanal, delapan pin total.
 #
-#   modul 1 kanal A -> roda kiri depan   : IN1=23 (PWM), IN2=24
-#   modul 1 kanal B -> roda kiri belakang: IN3=25 (PWM), IN4=16
-#   modul 2 kanal A -> roda kanan depan  : IN1=5  (PWM), IN2=6
-#   modul 2 kanal B -> roda kanan belakang: IN3=19 (PWM), IN4=26
+#   driver 1 kanal A -> roda kiri depan    : IN1=5  (PWM), IN2=6
+#   driver 1 kanal B -> roda kiri belakang : IN3=13 (PWM), IN4=19
+#   driver 2 kanal A -> roda kanan depan   : IN1=20 (PWM), IN2=21
+#   driver 2 kanal B -> roda kanan belakang: IN3=16 (PWM), IN4=26
 #
 # 2 pin per motor sudah cukup karena MX1508 tidak punya ENA/ENB: PWM masuk ke pin
 # IN, arah ditentukan pin pasangannya (IN1 PWM + IN2 rendah = maju, dibalik =
 # mundur). Pasangan kiri/kanan selalu diberi duty yang sama oleh lapisan hardware.
-PIN_MOTOR_KIRI_DEPAN_MAJU = 23
-PIN_MOTOR_KIRI_DEPAN_MUNDUR = 24
-PIN_MOTOR_KIRI_BELAKANG_MAJU = 25
-PIN_MOTOR_KIRI_BELAKANG_MUNDUR = 16
-PIN_MOTOR_KANAN_DEPAN_MAJU = 5
-PIN_MOTOR_KANAN_DEPAN_MUNDUR = 6
-PIN_MOTOR_KANAN_BELAKANG_MAJU = 19
+PIN_MOTOR_KIRI_DEPAN_MAJU = 5
+PIN_MOTOR_KIRI_DEPAN_MUNDUR = 6
+PIN_MOTOR_KIRI_BELAKANG_MAJU = 13
+PIN_MOTOR_KIRI_BELAKANG_MUNDUR = 19
+PIN_MOTOR_KANAN_DEPAN_MAJU = 20
+PIN_MOTOR_KANAN_DEPAN_MUNDUR = 21
+PIN_MOTOR_KANAN_BELAKANG_MAJU = 16
 PIN_MOTOR_KANAN_BELAKANG_MUNDUR = 26
 
-PIN_PB_TEH = 17              # PB1, tombol ke GND, pull-up internal, tanpa resistor
-PIN_PB_FANTA = 27            # PB2
-# GPIO 12, 18, 22 tidak dipakai.
-
-# GPIO12 sengaja tidak dipakai: kamera dipasang tetap di bodi, robot "melihat ke
-# samping" dengan memutar badannya sendiri.
+PIN_PB_TEH = 27              # PB1, tombol ke GND, pull-up internal, tanpa resistor
+PIN_PB_FANTA = 17            # PB2
 
 # ---------------------------------------------------------------- Tombol
 BOUNCE_S = 0.06             # debounce gpiozero; event-driven, tidak ada press yang hilang

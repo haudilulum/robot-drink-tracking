@@ -117,12 +117,12 @@ dua tombol, dan jarak ditebak dari ukuran kotak deteksi.
 
 | Fungsi | GPIO | Keterangan |
 |---|---|---|
-| modul 1 kanal A → **kiri depan** | 23 (IN1) / 24 (IN2) | OUT1/OUT2 ke motor kiri depan |
-| modul 1 kanal B → **kiri belakang** | 25 (IN3) / 16 (IN4) | OUT3/OUT4 ke motor kiri belakang |
-| modul 2 kanal A → **kanan depan** | 5 (IN1) / 6 (IN2) | OUT1/OUT2 ke motor kanan depan |
-| modul 2 kanal B → **kanan belakang** | 19 (IN3) / 26 (IN4) | OUT3/OUT4 ke motor kanan belakang |
-| PB1 (teh) | 17 | tombol ke GND, pull-up internal, tanpa resistor |
-| PB2 (fanta) | 27 | idem |
+| driver 1 kanal A → **kiri depan** | 5 (IN1) / 6 (IN2) | OUT1/OUT2 ke motor kiri depan |
+| driver 1 kanal B → **kiri belakang** | 13 (IN3) / 19 (IN4) | OUT3/OUT4 ke motor kiri belakang |
+| driver 2 kanal A → **kanan depan** | 20 (IN1) / 21 (IN2) | OUT1/OUT2 ke motor kanan depan |
+| driver 2 kanal B → **kanan belakang** | 16 (IN3) / 26 (IN4) | OUT3/OUT4 ke motor kanan belakang |
+| PB1 (teh) | 27 | tombol ke GND, pull-up internal, tanpa resistor |
+| PB2 (fanta) | 17 | idem |
 
 ### Empat kanal, delapan pin
 
@@ -139,20 +139,20 @@ Jadi satu motor butuh **2 pin**, bukan 3. Empat motor = 8 pin = empat kanal, dua
 kanal per modul. Semua kanal dipakai; tidak ada motor yang diparalel.
 
 ```
-Modul 1                            Modul 2
+Driver 1 (sisi kiri)               Driver 2 (sisi kanan)
  kanal A (kiri depan)               kanal A (kanan depan)
-   IN1 ── GPIO23 (PWM)                IN1 ── GPIO5 (PWM)
-   IN2 ── GPIO24                      IN2 ── GPIO6
+   IN1 ── GPIO5  (PWM)                IN1 ── GPIO20 (PWM)
+   IN2 ── GPIO6                       IN2 ── GPIO21
    OUT1/OUT2 ── motor LD              OUT1/OUT2 ── motor KnD
  kanal B (kiri belakang)            kanal B (kanan belakang)
-   IN3 ── GPIO25 (PWM)                IN3 ── GPIO19 (PWM)
-   IN4 ── GPIO16                      IN4 ── GPIO26
+   IN3 ── GPIO13 (PWM)                IN3 ── GPIO16 (PWM)
+   IN4 ── GPIO19                      IN4 ── GPIO26
    OUT3/OUT4 ── motor LB              OUT3/OUT4 ── motor KnB
  VM  ── +7,4 V                      VM  ── +7,4 V
  GND ── GND baterai/Pi              GND ── GND baterai/Pi
 ```
 
-Sisi kiri (GPIO 23/24/25/16) dan sisi kanan (5/6/19/26) selalu diberi duty yang
+Sisi kiri (GPIO 5/6/13/19) dan sisi kanan (20/21/16/26) selalu diberi duty yang
 sama oleh `hardware.drive(kiri, kanan)` — jadi kontrolnya tetap dua angka, tapi
 torsi dibagi empat roda dan tiap kanal hanya menanggung satu motor (±0,6 A saat
 maju biasa, jauh dari batas 1,2–1,5 A).
@@ -404,7 +404,7 @@ menabrak.
 | `hardware.py` | 4 motor + 2 tombol, dan versi palsunya |
 | `models/teh_fanta.onnx` | YOLO11n, kelas `["fanta","teh"]`, input 320 |
 | `scripts/install_pi.sh` | venv + OpenCV 5.x + cek + unit systemd |
-| `tests/` | 59 unit test + `uji_integrasi_dunia.py` (loop tertutup sintetis) |
+| `tests/` | 60 unit test + `uji_integrasi_dunia.py` (loop tertutup sintetis) |
 
 Tes dijalankan setelah mengubah kode:
 
