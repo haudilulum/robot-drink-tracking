@@ -26,6 +26,8 @@ def semua_pin():
         "kanan belakang mundur": C.PIN_MOTOR_KANAN_BELAKANG_MUNDUR,
         "pb teh": C.PIN_PB_TEH,
         "pb fanta": C.PIN_PB_FANTA,
+        "ultrasonik trig": C.PIN_US_TRIG,
+        "ultrasonik echo": C.PIN_US_ECHO,
     }
 
 
@@ -41,9 +43,9 @@ class TesPin(unittest.TestCase):
 
     def test_pin_sisa_tidak_dipakai(self):
         # setelah peta pin v2 (driver 5/6/13/19 + 20/21/16/26, PB 27/17),
-        # yang tersisa bebas: 12, 18, 22, 23, 24, 25
+        # ultrasonik 23/24, yang tersisa bebas: 12, 18, 22, 25
         terpakai = set(semua_pin().values())
-        for pin in (12, 18, 22, 23, 24, 25):
+        for pin in (12, 18, 22, 25):
             self.assertNotIn(pin, terpakai, f"GPIO{pin} mestinya kosong")
 
     def test_peta_pin_sesuai_kabel(self):
@@ -57,6 +59,7 @@ class TesPin(unittest.TestCase):
              C.PIN_MOTOR_KANAN_BELAKANG_MAJU, C.PIN_MOTOR_KANAN_BELAKANG_MUNDUR],
             [20, 21, 16, 26], "driver 2 IN1..IN4")
         self.assertEqual((C.PIN_PB_TEH, C.PIN_PB_FANTA), (27, 17), "PB1, PB2")
+        self.assertEqual((C.PIN_US_TRIG, C.PIN_US_ECHO), (23, 24), "TRIG, ECHO")
 
     def test_pin_i2c_dan_uart_tidak_dipakai(self):
         # 0/1 = ID_SD/ID_SC (EEPROM), 14/15 = UART serial konsol
@@ -67,7 +70,7 @@ class TesPin(unittest.TestCase):
 class TesPenggerak(unittest.TestCase):
     def test_empat_roda_tiap_motor_kanal_sendiri(self):
         # 4 motor butuh 8 pin: tidak ada yang diparalel
-        motor = [k for k in semua_pin() if k not in ("pb teh", "pb fanta")]
+        motor = [k for k in semua_pin() if k.startswith(("kiri", "kanan"))]
         self.assertEqual(len(motor), 8, motor)
 
     def test_lapisan_hardware_mendrive_empat_motor(self):
@@ -88,6 +91,13 @@ class TesAmbang(unittest.TestCase):
     def test_ambang_jarak_berurutan(self):
         self.assertLess(C.W_MULAI_PELAN, C.W_BERHENTI)
         self.assertLessEqual(C.W_BERHENTI, 1.0)
+
+    def test_ambang_ultrasonik_berurutan(self):
+        # HC-SR04 tidak andal di bawah ±3 cm
+        self.assertGreaterEqual(C.JARAK_BERHENTI_CM, 3)
+        self.assertLess(C.JARAK_BERHENTI_CM, C.JARAK_MULAI_PELAN_CM)
+        self.assertLess(C.JARAK_MULAI_PELAN_CM, C.US_JARAK_MAKS_CM)
+        self.assertTrue(0 < C.US_TENGAH < 0.5)
 
     def test_waktu_positif(self):
         for nama in ("TIMEOUT_CARI_S", "TIMEOUT_DEKATI_S", "GRACE_HILANG_S",

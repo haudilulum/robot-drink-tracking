@@ -33,6 +33,9 @@ PIN_MOTOR_KANAN_BELAKANG_MUNDUR = 26
 PIN_PB_TEH = 27              # PB1, tombol ke GND, pull-up internal, tanpa resistor
 PIN_PB_FANTA = 17            # PB2
 
+PIN_US_TRIG = 23             # ultrasonik HC-SR04: TRIG langsung ke GPIO
+PIN_US_ECHO = 24             # ECHO 5 V -> pembagi 1k/2k -> 3,3 V ke GPIO (WAJIB)
+
 # ---------------------------------------------------------------- Tombol
 BOUNCE_S = 0.06             # debounce gpiozero; event-driven, tidak ada press yang hilang
 # Jenis tombol PB1/PB2:
@@ -56,6 +59,17 @@ W_BERHENTI = 0.18           # lebar bbox / lebar frame -> anggap sudah sampai
                             # sekali di lantai, catat w dari log --debug.
 W_FILTER_N = 3              # median lebar N deteksi terakhir (tekan jitter)
 TEPI_FRAME = 0.02           # kotak lebih dekat dari ini ke tepi = terpotong
+
+# ---------------------------------------------------------------- Ultrasonik
+# Kalau sensor memberi pantulan, jarak berhenti & gas diambil dari sensor.
+# Lebar kotak (W_*) hanya dipakai saat sensor tidak memberi pantulan.
+US_AKTIF = True
+JARAK_BERHENTI_CM = 20.0    # berhenti saat jarak ke depan <= ini. Webcam ~60 derajat:
+                            # botol 6,5 cm di 20 cm -> w ~0,28, di 31 cm -> w ~0,18
+JARAK_MULAI_PELAN_CM = 40.0 # mulai mengurangi gas di bawah jarak ini
+US_JARAK_MAKS_CM = 200.0    # >= ini = tidak ada pantulan -> pakai lebar kotak
+US_BASI_S = 0.4             # pantulan valid terakhir lebih tua dari ini = tidak ada
+US_TENGAH = 0.20            # |cx-0.5| <= ini: botol dianggap tepat di depan sensor
 
 # ---------------------------------------------------------------- Pencarian (putar-periksa)
 SUDUT_LANGKAH = 30          # derajat per langkah putar

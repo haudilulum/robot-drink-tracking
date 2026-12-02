@@ -175,6 +175,74 @@ class TesLatching(unittest.TestCase):
         self.assertEqual((r.state, r.target), ("CARI", "teh"))
 
 
+class TesUltrasonik(unittest.TestCase):
+    """Jarak berhenti dari HC-SR04; lebar kotak hanya cadangan."""
+
+    def dekati(self, w=W_JAUH, cx=0.5, jarak=None):
+        r, hw, jam = robot_uji(DetUji([kotak(cx=cx, w=w)]))
+        hw.jarak = jarak
+        hw.tekan("teh")
+        jalankan(r, jam, 4)
+        self.assertEqual(r.state, "DEKATI")
+        return r, hw, jam
+
+    def test_berhenti_saat_ultrasonik_dekat_walau_kotak_kecil(self):
+        r, hw, jam = self.dekati()
+        hw.jarak = C.JARAK_BERHENTI_CM - 1
+        r.step(None)
+        self.assertEqual(r.state, "IDLE")
+        self.assertEqual(hw.drive_terakhir, (0.0, 0.0))
+
+    def test_kotak_besar_tidak_menghentikan_kalau_sensor_masih_agak_jauh(self):
+        # sensor 25 cm (di zona pelan) lebih dipercaya dari lebar kotak
+        r, hw, jam = self.dekati(
+            w=W_LEWAT, jarak=(C.JARAK_BERHENTI_CM + C.JARAK_MULAI_PELAN_CM) / 2)
+        jalankan(r, jam, C.W_FILTER_N + 1)
+        self.assertEqual(r.state, "DEKATI")
+        self.assertGreater(sum(hw.drive_terakhir), 0)
+
+    def test_kotak_besar_menghentikan_kalau_sensor_tidak_ada_pantulan(self):
+        r, hw, jam = self.dekati(w=W_LEWAT, jarak=C.JARAK_MULAI_PELAN_CM - 1)
+        hw.jarak = None
+        jalankan(r, jam, C.W_FILTER_N + 1)
+        self.assertEqual(r.state, "IDLE")
+
+    def test_kotak_besar_menghentikan_kalau_sensor_meleset_ke_dinding(self):
+        r, hw, jam = self.dekati(w=W_LEWAT, jarak=C.JARAK_MULAI_PELAN_CM - 1)
+        hw.jarak = C.JARAK_MULAI_PELAN_CM + 60
+        jalankan(r, jam, C.W_FILTER_N + 1)
+        self.assertEqual(r.state, "IDLE")
+
+    def test_gas_turun_saat_ultrasonik_mendekat(self):
+        r, hw, jam = self.dekati()
+        hw.jarak = C.JARAK_MULAI_PELAN_CM + 20
+        r.step(None)
+        jauh = sum(hw.drive_terakhir)
+        hw.jarak = C.JARAK_BERHENTI_CM + 2
+        r.step(None)
+        dekat = sum(hw.drive_terakhir)
+        self.assertGreater(jauh, dekat)
+        self.assertGreater(dekat, 0)
+
+    def test_rintangan_di_depan_saat_botol_di_samping(self):
+        r, hw, jam = self.dekati(cx=0.5 + C.US_TENGAH + 0.1)
+        hw.jarak = C.JARAK_BERHENTI_CM - 3
+        r.step(None)
+        self.assertEqual(r.state, "IDLE")
+        self.assertEqual(hw.drive_terakhir, (0.0, 0.0))
+
+    def test_botol_hilang_dari_kamera_tapi_ultrasonik_dekat(self):
+        det = DetUji([kotak(w=W_TENGAH)])
+        r, hw, jam = robot_uji(det)
+        hw.tekan("teh")
+        jalankan(r, jam, 4)
+        self.assertEqual(r.state, "DEKATI")
+        det.daftar = []                        # kamera kehilangan botol
+        hw.jarak = C.JARAK_BERHENTI_CM - 2
+        r.step(None)
+        self.assertEqual(r.state, "IDLE")
+
+
 class TesSampai(unittest.TestCase):
     def test_menemukan_lalu_dekati_lalu_berhenti(self):
         det = DetUji([kotak(w=W_JAUH)])

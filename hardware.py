@@ -1,4 +1,4 @@
-"""Lapisan hardware: 4 motor DC 4WD (2 modul MX1508) dan 2 push button.
+"""Lapisan hardware: 4 motor DC 4WD (2 modul MX1508), 2 push button, 1 ultrasonik.
 
 Empat roda digerakkan semua (skid-steer). Sisi kiri dan sisi kanan selalu diberi
 duty yang sama, jadi kontrol tetap dua angka: (kiri, kanan).
@@ -16,10 +16,37 @@ komentar di ``Hardware.__init__``.
 
 from collections import deque
 import os
+import time
 
 import config as C
 
 LEPAS = "_lepas"          # akhiran event saat saklar latching dimatikan
+
+
+def _ultrasonik():
+    """HC-SR04 lewat gpiozero, diukur di thread milik gpiozero.
+
+    Dua jebakan DistanceSensor bawaan yang ditutup di sini:
+      - partial=False (bawaan) membuat .distance MENUNGGU antrean penuh; tanpa
+        pantulan antrean tak pernah penuh -> loop robot macet. Maka partial=True.
+      - pembacaan gagal dibuang, angka lama tetap di antrean -> t_valid dicatat
+        supaya jarak_cm() bisa menolak data basi.
+    """
+    import warnings
+    from gpiozero import DistanceSensor
+
+    class _US(DistanceSensor):
+        t_valid = -1e9
+
+        def _read(self):
+            v = super()._read()
+            if v is not None:
+                self.t_valid = time.monotonic()
+            return v
+
+    warnings.filterwarnings("ignore", module="gpiozero")   # spam "no echo"
+    return _US(echo=C.PIN_US_ECHO, trigger=C.PIN_US_TRIG, queue_len=3,
+               partial=True, max_distance=C.US_JARAK_MAKS_CM / 100.0)
 
 
 class Hardware:
@@ -45,6 +72,19 @@ class Hardware:
                 # "<nama>" + LEPAS supaya main.py bisa membedakannya.
                 tombol.when_released = (lambda n=nama: self._antrian.append(n + LEPAS))
             self.pb[nama] = tombol
+
+        self.us = _ultrasonik() if C.US_AKTIF else None
+
+    def jarak_cm(self):
+        """Jarak ke depan (cm), atau None kalau sensor mati / tidak ada pantulan."""
+        if self.us is None:
+            return None
+        # Pembacaan valid terakhir harus baru: tanpa ini angka lama (mis. 15 cm)
+        # tetap terbaca selamanya setelah kabel ECHO lepas.
+        if time.monotonic() - self.us.t_valid > C.US_BASI_S:
+            return None
+        cm = self.us.distance * 100.0
+        return cm if 0.0 < cm < C.US_JARAK_MAKS_CM - 1.0 else None
 
     def tombol_aktif(self):
         """Nama saklar yang sedang ON (berguna untuk latching saat program mulai)."""
@@ -73,6 +113,8 @@ class Hardware:
         self.stop()
         for tombol in self.pb.values():
             tombol.close()
+        if self.us is not None:
+            self.us.close()
 
 
 class FakeHardware:
@@ -83,6 +125,10 @@ class FakeHardware:
         self.aksi = []
         self.drive_terakhir = (0.0, 0.0)
         self.ditutup = False
+        self.jarak = None          # tes mengisi ini untuk meniru ultrasonik
+
+    def jarak_cm(self):
+        return self.jarak
 
     # Tes / dry-run memanggil ini untuk meniru jari menekan tombol.
     def tekan(self, nama):

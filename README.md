@@ -7,12 +7,17 @@ diminta, mendekatinya, lalu berhenti di depannya.
   botol itu, OFF = berhenti.
 - Botol dikenali model **YOLO11n** hasil latih sendiri (`models/teh_fanta.onnx`,
   input 320, sudah ada di repo), dijalankan dengan `cv2.dnn`.
+- Jarak berhenti diukur **sensor ultrasonik HC-SR04**; lebar kotak deteksi dipakai
+  sebagai cadangan saat sensor tidak memberi pantulan (botol pendek, permukaan
+  menyerap, atau di laptop yang tidak punya sensor).
 - Perangkat: Raspberry Pi 3B+, Raspberry Pi OS 32-bit (Trixie), webcam USB,
-  2× MX1508, 4 motor DC gearbox.
+  2× MX1508, 4 motor DC gearbox, HC-SR04.
 
 ```
 IDLE ──PB1/PB2──▶ CARI (putar 30°, diam, periksa, ulangi) ──target stabil──▶ DEKATI
-DEKATI ──botol cukup besar──▶ SAMPAI (stop) ──▶ IDLE
+DEKATI ──ultrasonik ≤ 20 cm (botol di tengah)──▶ SAMPAI (stop) ──▶ IDLE
+DEKATI ──tanpa pantulan, kotak ≥ W_BERHENTI──▶ SAMPAI (stop) ──▶ IDLE
+DEKATI ──ultrasonik ≤ 20 cm tapi botol di samping──▶ GAGAL (rintangan)
 DEKATI ──target hilang > 1 s──▶ CARI
 CARI   ──20 s tanpa target──▶ GAGAL ──▶ IDLE
 DEKATI ──30 s tak pernah sampai──▶ GAGAL ──▶ IDLE
@@ -106,11 +111,12 @@ Hentikan dengan Ctrl-C.
 | Baterai 2S (7,4 V) | 1 | 2× 18650 + holder, atau LiPo 2S; **maksimal 10 V** ke MX1508 |
 | Saklar on/off | 1 | pemutus daya baterai |
 | Push button latching | 2 | tekan-kunci (self-lock), 2 kaki, tidak perlu modul |
+| Sensor ultrasonik HC-SR04 | 1 | + resistor 1 kΩ dan 2 kΩ untuk pembagi tegangan ECHO |
 | Bodi | 1 | akrilik/3D print; kamera dipasang tetap di depan bodi |
 
-Yang **tidak** dibutuhkan: roda bebas/castor, sensor jarak, layar, keyboard. Karena keempat roda digerakkan (skid-steer), bodi tidak butuh titik
-tumpu ketiga — castor hanya dipakai pada robot 2WD. Robot sepenuhnya dikendalikan
-dua tombol, dan jarak ditebak dari ukuran kotak deteksi.
+Yang **tidak** dibutuhkan: roda bebas/castor, layar, keyboard. Karena keempat
+roda digerakkan (skid-steer), bodi tidak butuh titik tumpu ketiga — castor hanya
+dipakai pada robot 2WD. Robot sepenuhnya dikendalikan dua saklar.
 
 ## 2. Rakit dan kabel
 
@@ -124,6 +130,8 @@ dua tombol, dan jarak ditebak dari ukuran kotak deteksi.
 | driver 2 kanal B → **kanan belakang** | 16 (IN3) / 26 (IN4) | OUT3/OUT4 ke motor kanan belakang |
 | PB1 (teh) | 27 | tombol ke GND, pull-up internal, tanpa resistor |
 | PB2 (fanta) | 17 | idem |
+| HC-SR04 TRIG | 23 | langsung ke GPIO |
+| HC-SR04 ECHO | 24 | **lewat pembagi tegangan**, jangan langsung |
 
 ### Cara pakai saklar latching
 
@@ -139,6 +147,35 @@ dua tombol, dan jarak ditebak dari ukuran kotak deteksi.
 Kalau nanti diganti tombol tekan-lepas biasa (momentary), ubah
 `PB_LATCHING = False` di `config.py`: tekan = mulai, tekan tombol yang sama lagi
 = berhenti.
+
+### Sensor ultrasonik HC-SR04
+
+HC-SR04 bekerja pada **5 V** dan pin ECHO-nya mengeluarkan **5 V**, sedangkan GPIO
+Pi hanya tahan 3,3 V. ECHO **wajib** lewat pembagi tegangan dua resistor:
+
+```
+ HC-SR04                            Raspberry Pi
+  VCC  ─────────────────────────────  5 V (pin 2/4)
+  TRIG ─────────────────────────────  GPIO23
+  ECHO ───┬── R1 1 kΩ ──┬─────────── GPIO24
+          │             │
+          │          R2 2 kΩ
+          │             │
+  GND  ───┴─────────────┴───────────  GND
+```
+
+ECHO 5 V × 2 kΩ / (1 kΩ + 2 kΩ) = **3,33 V** di GPIO24. Nilai lain yang setara
+boleh (mis. 1,5 kΩ + 3,3 kΩ), yang penting rasionya ±1:2 dan totalnya 1–10 kΩ.
+
+Kalau sensornya tipe **HC-SR04P** atau **RCWL-1601**, sensor itu sudah 3,3 V dan
+ECHO boleh langsung ke GPIO24 tanpa resistor (VCC ke 3,3 V).
+
+Pemasangan: sensor menghadap depan, **setinggi badan botol** (±8–12 cm dari
+lantai), jangan menunduk — pancarannya melebar ±15° dan akan memantul dari lantai.
+Pancaran HC-SR04 tidak andal di bawah ±3 cm, karena itu `JARAK_BERHENTI_CM = 20`.
+
+Kalau sensor tidak dipasang, set `US_AKTIF = False` di `config.py`; robot kembali
+berhenti berdasarkan lebar kotak deteksi saja.
 
 ### Empat kanal, delapan pin
 
@@ -274,6 +311,17 @@ mencetak `teh_lepas`; PB2 sama dengan `fanta`:
 .venv/bin/python -c "import hardware;hw=hardware.make();print('ON/OFF-kan saklar (Ctrl-C keluar)');[print('  ->',hw.read_button()) or __import__('time').sleep(0.1) for _ in iter(int,1)]"
 ```
 
+### Ultrasonik
+
+```bash
+.venv/bin/python -c "import hardware,time;hw=hardware.make();[print(f'  {hw.jarak_cm()}') or time.sleep(0.3) for _ in range(20)]"
+```
+
+Letakkan botol di 50 cm, 30 cm, lalu 20 cm — angkanya harus mengikuti (±2 cm).
+`None` terus-menerus berarti tidak ada pantulan: cek pembagi tegangan ECHO, VCC
+5 V, dan arah hadap sensor. Angka yang melompat-lompat biasanya karena sensor
+menunduk ke lantai atau kabel ECHO terlalu panjang/tidak di-ground.
+
 ## 5. Uji deteksi tanpa motor
 
 ```bash
@@ -282,9 +330,11 @@ mencetak `teh_lepas`; PB2 sama dengan `fanta`:
 
 Taruh botol di depan robot, biarkan 10–20 detik, Ctrl-C, lalu cek `foto/debug/`:
 kotak harus menempel pada botol dengan label yang benar. Angka `w=` di log adalah
-lebar kotak (0..1) — ukuran jarak yang dipakai untuk berhenti.
+lebar kotak (0..1), dipakai sebagai cadangan jarak bila ultrasonik tidak memberi
+pantulan. Baris pertama program mencetak status sensor, mis.
+`ultrasonik=97 cm` atau `ultrasonik=tidak ada pantulan (pakai lebar kotak)`.
 
-## 6. Kalibrasi empat angka di lantai
+## 6. Kalibrasi di lantai
 
 Semua angka ada di `config.py`. Nilai bawaan adalah titik awal, bukan hasil ukur.
 
@@ -292,7 +342,14 @@ Semua angka ada di `config.py`. Nilai bawaan adalah titik awal, bukan hasil ukur
 Naikkan 0,05 tiap percobaan sampai robot bergerak mulus tanpa bergetar.
 Motor TT + 2S biasanya 0,30–0,40.
 
-**b. `W_BERHENTI` (0,18) dan `W_MULAI_PELAN` (0,11)** — jarak berhenti.
+**b. `JARAK_BERHENTI_CM` (20) dan `JARAK_MULAI_PELAN_CM` (40)** — jarak berhenti
+dari ultrasonik, dalam cm, jadi bisa langsung diukur dengan penggaris. Robot
+berhenti saat sensor melapor ≤ 20 cm **dan** botol ada di tengah frame. Kalau
+sensor melapor ≤ 20 cm tapi botol di samping, itu dianggap rintangan dan robot
+berhenti dengan status GAGAL (daripada menabrak).
+
+**b2. `W_BERHENTI` (0,18) dan `W_MULAI_PELAN` (0,11)** — cadangan jarak dari lebar
+kotak, dipakai hanya saat sensor tidak memberi pantulan.
 Angka awal diambil dari dataset: botol berdiri ±4,8× lebih tinggi dari lebarnya,
 jadi saat `w` = 0,18 botol sudah mengisi ±90% tinggi frame.
 Letakkan botol pada jarak yang Anda inginkan (mis. 35 cm dari kamera), jalankan
@@ -307,7 +364,7 @@ terlewat di antara dua deteksi yang berjarak ±1 s.
 **d. `KP_BELOK` (0,85)** — koreksi belok. Terlalu besar: robot mengayun
 kiri-kanan. Terlalu kecil: botol keluar frame sebelum sempat dikoreksi.
 
-Setelah empat angka ini benar, robot sudah memenuhi konsep: tekan tombol,
+Setelah angka-angka ini benar, robot sudah memenuhi konsep: nyalakan saklar,
 menyapu mencari, mendekat, berhenti.
 
 Tandanya hanya gerak: **sampai** = robot diam tepat di depan botol, **gagal** =
@@ -384,10 +441,17 @@ Kalau ada masalah, kirim keluaran `journalctl -u robot-drink-tracking -n 50`.
 
 ## Lampiran
 
-### Kenapa jarak dari lebar kotak
+### Kenapa lebar kotak tetap dipakai walau ada ultrasonik
 
-Tidak ada sensor jarak di proyek ini. Lebar kotak deteksi cukup karena geometri
-kamera biasa:
+Ultrasonik mengukur jarak ke **benda apa pun** di depan, bukan ke botol; kamera
+tahu botol yang mana, tapi tidak tahu jaraknya. Keduanya dipakai bersama:
+sensor menentukan jarak, kamera menentukan bahwa yang di depan itu benar botolnya
+(`US_TENGAH`).
+
+Lebar kotak tetap ada sebagai cadangan karena HC-SR04 bisa gagal: permukaan
+plastik melengkung memantulkan pancaran ke samping, botol bisa lebih pendek dari
+garis sensor, dan di laptop sensornya memang tidak ada. Perhitungannya memakai
+geometri kamera biasa:
 
 ```
 lebar_piksel = f × LEBAR_BOTOL / Z          (f = fokus dalam piksel, Z = jarak)
@@ -395,13 +459,17 @@ lebar_piksel = f × LEBAR_BOTOL / Z          (f = fokus dalam piksel, Z = jarak)
 
 Jadi `w` berbanding terbalik dengan jarak: dua kali lebih dekat = kotak dua kali
 lebih lebar. `W_BERHENTI` karena itu **adalah** jarak berhenti, hanya dinyatakan
-dalam satuan `w` — Anda tidak perlu tahu `f`.
+dalam satuan `w` — Anda tidak perlu tahu `f`. Dengan botol ±6,5 cm dan webcam
+±60°, `w` = 0,18 setara ±31 cm, sedikit lebih jauh dari ambang sensor 20 cm —
+jadi kalau sensor bekerja, sensorlah yang menghentikan robot.
 
 Ketelitiannya: galat jarak ≈ galat lebar. Kotak bergetar 10% berarti jarak meleset
 10%; pada jarak berhenti 35 cm itu ±3,5 cm. Dua penjaga di `main.py`:
 
 - lebar diratakan **median 3 deteksi terakhir** (`W_FILTER_N`), supaya satu frame
   yang kebetulan besar tidak membuat robot berhenti terlalu awal;
+- kotak besar **tidak** menghentikan robot kalau sensor melapor jarak masih di
+  atas `JARAK_MULAI_PELAN_CM` — sensor lebih dipercaya di jarak dekat;
 - kotak yang **menyentuh tepi frame** dianggap terpotong. Lebarnya justru terukur
   lebih kecil dari aslinya, jadi kalau `w` sudah ≥ 80% `W_BERHENTI` robot langsung
   berhenti — tanpa ini ia akan terus maju menabrak botol yang memenuhi pandangan.
@@ -419,10 +487,10 @@ menabrak.
 | `config.py` | pin, ambang, gain, setelan model & gerak — semua angka di satu tempat |
 | `main.py` | state machine + CLI (mode Pi / `--no-motor` / `--foto` / `--dry-run`) |
 | `vision.py` | kamera, `YoloDetector`, `AsyncDetector`, `AlurDetector`, `FakeDetector` |
-| `hardware.py` | 4 motor + 2 tombol, dan versi palsunya |
+| `hardware.py` | 4 motor + 2 saklar + ultrasonik, dan versi palsunya |
 | `models/teh_fanta.onnx` | YOLO11n, kelas `["fanta","teh"]`, input 320 |
 | `scripts/install_pi.sh` | venv + OpenCV 5.x + cek + unit systemd |
-| `tests/` | 65 unit test + `uji_integrasi_dunia.py` (loop tertutup sintetis) |
+| `tests/` | 73 unit test + `uji_integrasi_dunia.py` (loop tertutup sintetis) |
 
 Tes dijalankan setelah mengubah kode:
 
@@ -438,6 +506,15 @@ Tes dijalankan setelah mengubah kode:
 - **`kamera N tidak bisa dibuka`** — cek `ls /dev/video*`; di laptop coba `--kamera 1`.
 - **`w=` tidak pernah mencapai `W_BERHENTI`** — kotak terpotong tepi frame: kamera
   terlalu menunduk.
+- **`ultrasonik=tidak ada pantulan` terus** — cek pembagi tegangan ECHO (1 kΩ/2 kΩ),
+  VCC harus 5 V (bukan 3,3 V, kecuali tipe HC-SR04P), dan sensor menghadap lurus
+  ke depan. Robot tetap jalan memakai lebar kotak.
+- **Robot berhenti terlalu jauh / terlalu dekat** — ukur dengan penggaris lalu set
+  `JARAK_BERHENTI_CM`. Di bawah 3 cm HC-SR04 tidak andal; jangan set di bawah itu.
+- **Robot berhenti dengan "rintangan ... di depan"** — ada benda lain lebih dekat
+  dari botol, atau sensor memantul dari lantai (sensor menunduk / terlalu rendah).
+- **Berhenti mendadak di tengah ruangan** — pancaran sensor menangkap kaki meja
+  atau dinding samping; naikkan sensor dan pastikan menghadap lurus.
 - **Robot berhenti-maju berulang** — deteksi sering putus; naikkan `GRACE_HILANG_S`
   atau turunkan `CONF_MIN`.
 - **`no pin factory found`** — `ls /dev/gpiochip*` harus ada; pastikan

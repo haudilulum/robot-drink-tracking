@@ -3,6 +3,9 @@
 Botol bergeser ke tengah saat robot berbelok dan membesar saat robot maju.
 Detektornya menggantikan model YOLO: ia membaca keadaan dunia langsung, jadi
 yang teruji adalah loop kendali — bukan akurasi model.
+
+Dijalankan dua kali: tanpa ultrasonik (berhenti dari lebar kotak) dan dengan
+ultrasonik palsu yang jaraknya mengikuti ukuran botol (jarak ~ 1/ukuran).
 """
 import pathlib
 import sys
@@ -72,9 +75,21 @@ class Jam:
         self.t += dt
 
 
-def jalankan(label, cx_awal, hue=12):
+class HwUltrasonik(hw_mod.FakeHardware):
+    """FakeHardware + jarak dari dunia. Kamera nyata (f ~ 554 px, botol 6,5 cm):
+    w = W_BERHENTI (0,18) ~ 31 cm, dan jarak berbanding terbalik dengan ukuran."""
+
+    def __init__(self, dunia):
+        super().__init__()
+        self.dunia = dunia
+
+    def jarak_cm(self):
+        return 31.0 * (C.W_BERHENTI * C.FRAME_W) / self.dunia.u
+
+
+def jalankan(label, cx_awal, hue=12, ultrasonik=False):
     dunia = Dunia(h=hue, cx=cx_awal)
-    hw = hw_mod.FakeHardware()
+    hw = HwUltrasonik(dunia) if ultrasonik else hw_mod.FakeHardware()
     det = DetektorDunia(dunia, hw, label=label)
     jam = Jam()
     r = Robot(hw=hw, det=det, verbose=False, jam=jam, tidur=lambda _s: None)
@@ -98,6 +113,9 @@ def jalankan(label, cx_awal, hue=12):
     if abs(dunia.cx - 0.5) > 0.15:
         masalah.append(f"berhenti saat botol tidak di tengah (cx={dunia.cx:.2f})")
 
+    if ultrasonik and hw.jarak_cm() > C.JARAK_BERHENTI_CM + 2:
+        masalah.append(f"berhenti terlalu jauh ({hw.jarak_cm():.0f} cm)")
+
     arah_awal = "kanan" if cx_awal > 0.5 else "kiri"
     belok = [d for _, st, d, _, _ in jejak if st == "DEKATI"]
     if arah_awal == "kanan" and not any(d[0] > d[1] for d in belok):
@@ -105,7 +123,9 @@ def jalankan(label, cx_awal, hue=12):
     if arah_awal == "kiri" and not any(d[1] > d[0] for d in belok):
         masalah.append("tidak berbelok kiri")
 
-    print(f"{label}: langkah={len(jejak)} cx_akhir={dunia.cx:.2f} "
+    sensor = "ultrasonik" if ultrasonik else "lebar kotak"
+    jarak = f" jarak_akhir={hw.jarak_cm():.0f}cm" if ultrasonik else ""
+    print(f"{label} [{sensor}]: langkah={len(jejak)} cx_akhir={dunia.cx:.2f}{jarak} "
           f"-> {'LULUS' if not masalah else 'GAGAL: ' + '; '.join(masalah)}")
     return not masalah
 
@@ -113,4 +133,6 @@ def jalankan(label, cx_awal, hue=12):
 ok = True
 ok &= jalankan("teh", 0.80)     # botol di kanan
 ok &= jalankan("fanta", 0.15, hue=55)   # botol hijau di kiri
+ok &= jalankan("teh", 0.80, ultrasonik=True)
+ok &= jalankan("fanta", 0.15, hue=55, ultrasonik=True)
 sys.exit(0 if ok else 1)

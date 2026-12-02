@@ -4,6 +4,8 @@ Alur:
     IDLE --PB1/PB2--> CARI (putar-periksa) --target stabil--> DEKATI --cukup dekat--> SAMPAI
     CARI --timeout--> GAGAL
     DEKATI --target hilang > GRACE--> CARI
+    Jarak berhenti dari ultrasonik; lebar kotak hanya cadangan bila sensor
+    tidak memberi pantulan (atau tidak ada, mis. di laptop).
     Latching (PB_LATCHING=True): saklar OFF = berhenti; setelah sampai, matikan
     lalu nyalakan lagi untuk pesanan berikutnya.
     Momentary: tekan tombol yang sama saat robot bergerak = berhenti.
@@ -196,8 +198,15 @@ class Robot:
     # -------------------------------------------------------------- mendekati
     def _dekati(self, frame, t):
         d = vision.pilih_target(self.det.detect(frame), self.target)
+        jarak = self.hw.jarak_cm()
 
         if d is None:
+            # Terlalu dekat, kamera kehilangan botol (memenuhi frame / di bawah
+            # pandangan) tapi sensor melihat sesuatu tepat di depan: itu botolnya.
+            if jarak is not None and jarak <= C.JARAK_BERHENTI_CM:
+                self.log(f"botol hilang dari kamera, ultrasonik {jarak:.0f} cm -> sampai")
+                self.sampai()
+                return
             # Botol tidak bergerak: deteksi yang putus sesaat (osilasi kamera,
             # bayangan, satu frame buram) bukan alasan berhenti. Lanjutkan
             # perintah terakhir supaya robot tidak berhenti-maju berulang.
@@ -218,6 +227,17 @@ class Robot:
         #    lebarnya terpotong sehingga angkanya justru terlalu kecil;
         #  - nilai antar deteksi diratakan median supaya satu frame yang
         #    kebetulan besar tidak membuat robot berhenti.
+        # Ultrasonik: botol di tengah frame = pantulan sensor berasal dari botol.
+        # Kalau botol di samping tapi ada benda sedekat itu di depan, itu
+        # rintangan; berhenti juga, jangan menabrak.
+        if jarak is not None and jarak <= C.JARAK_BERHENTI_CM:
+            if abs(d.cx - 0.5) <= C.US_TENGAH:
+                self.log(f"ultrasonik {jarak:.0f} cm -> sampai")
+                self.sampai()
+            else:
+                self.gagal(f"rintangan {jarak:.0f} cm di depan, botol di samping")
+            return
+
         menyentuh_tepi = ((d.cx - d.w / 2) <= C.TEPI_FRAME or
                           (d.cx + d.w / 2) >= 1.0 - C.TEPI_FRAME)
         if menyentuh_tepi and d.w >= C.W_BERHENTI * 0.8:
@@ -229,7 +249,10 @@ class Robot:
         urut = sorted(self.lebar_riwayat)
         lebar = urut[len(urut) // 2] if urut else d.w
 
-        if lebar >= C.W_BERHENTI:
+        # Lebar kotak sebagai cadangan: sensor tidak memberi pantulan, ATAU
+        # sensor melapor jauh padahal kotak sudah besar (pancaran meleset dari
+        # botol dan memantul dari dinding di belakangnya).
+        if lebar >= C.W_BERHENTI and (jarak is None or jarak > C.JARAK_MULAI_PELAN_CM):
             self.sampai()
             return
 
@@ -237,13 +260,15 @@ class Robot:
             self.gagal(f"{C.TIMEOUT_DEKATI_S:.0f} s tidak sampai (tersangkut?)")
             return
 
-        # gas: penuh saat jauh, turun linier saat mendekat (anti-tabrak)
-        if lebar <= C.W_MULAI_PELAN:
-            dasar = C.SPEED_MAJU
+        # gas: penuh saat jauh, turun linier saat mendekat (anti-tabrak).
+        # f = 0 jauh .. 1 di titik berhenti; dari sensor kalau ada, lebar kalau tidak.
+        if jarak is not None and jarak <= C.JARAK_MULAI_PELAN_CM:
+            f = ((C.JARAK_MULAI_PELAN_CM - jarak) /
+                 (C.JARAK_MULAI_PELAN_CM - C.JARAK_BERHENTI_CM))
         else:
             f = ((lebar - C.W_MULAI_PELAN) /
                  (C.W_BERHENTI - C.W_MULAI_PELAN))
-            dasar = C.SPEED_MAJU + (C.SPEED_MIN - C.SPEED_MAJU) * C.clamp(f, 0, 1)
+        dasar = C.SPEED_MAJU + (C.SPEED_MIN - C.SPEED_MAJU) * C.clamp(f, 0, 1)
 
         error = d.cx - 0.5                    # >0 berarti target di kanan
         belok = C.clamp(C.KP_BELOK * error, -C.KOREKSI_MAKS, C.KOREKSI_MAKS)
@@ -328,8 +353,12 @@ def main(argv=None):
         print(f"!! {e}")
         return 1
     mode = "tanpa motor" if args.no_motor else ("dry-run" if args.dry_run else "Pi")
+    jarak = robot.hw.jarak_cm()
+    us = (f"{jarak:.0f} cm" if jarak is not None else
+          "tidak ada pantulan (pakai lebar kotak)" if C.US_AKTIF and not hardware.DRY
+          else "tidak dipakai")
     print(f"mode={mode} visi={os.environ.get('VISION_BACKEND', C.VISION_BACKEND)} "
-          f"berhenti_di_w={C.W_BERHENTI:.2f}")
+          f"berhenti_di={C.JARAK_BERHENTI_CM:.0f}cm/w={C.W_BERHENTI:.2f} ultrasonik={us}")
     print("siap — PB1 = teh, PB2 = fanta. Ctrl-C untuk keluar.")
     if C.PB_LATCHING:
         # Saklar yang sudah ON saat program mulai TIDAK menggerakkan robot:
