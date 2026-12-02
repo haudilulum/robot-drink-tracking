@@ -45,7 +45,6 @@ class Robot:
         self.fase = "periksa"
         self.arah = 1               # +1 kiri, -1 kanan
         self.langkah = 0
-        self.deteksi_terakhir = []
         self.perintah_ingat = (0.0, 0.0)   # duty terakhir saat maju ke target
         self.generasi_stabil = -1          # generasi hasil deteksi yang dihitung
         self.lebar_riwayat = collections.deque(maxlen=C.W_FILTER_N)
@@ -221,12 +220,6 @@ class Robot:
 
         self.t_lihat = t
 
-        # Jarak ditebak dari lebar kotak: w = f * LEBAR_BOTOL / Z. Dua penjaga
-        # supaya tebakan ini tidak menipu:
-        #  - kotak menyentuh tepi kiri/kanan = botol lebih lebar dari frame,
-        #    lebarnya terpotong sehingga angkanya justru terlalu kecil;
-        #  - nilai antar deteksi diratakan median supaya satu frame yang
-        #    kebetulan besar tidak membuat robot berhenti.
         # Ultrasonik: botol di tengah frame = pantulan sensor berasal dari botol.
         # Kalau botol di samping tapi ada benda sedekat itu di depan, itu
         # rintangan; berhenti juga, jangan menabrak.
@@ -238,6 +231,11 @@ class Robot:
                 self.gagal(f"rintangan {jarak:.0f} cm di depan, botol di samping")
             return
 
+        # Cadangan dari lebar kotak (w = f * LEBAR_BOTOL / Z). Dua penjaga:
+        #  - kotak menyentuh tepi kiri/kanan = botol lebih lebar dari frame,
+        #    lebarnya terpotong sehingga angkanya justru terlalu kecil;
+        #  - nilai antar deteksi diratakan median supaya satu frame yang
+        #    kebetulan besar tidak membuat robot berhenti.
         menyentuh_tepi = ((d.cx - d.w / 2) <= C.TEPI_FRAME or
                           (d.cx + d.w / 2) >= 1.0 - C.TEPI_FRAME)
         if menyentuh_tepi and d.w >= C.W_BERHENTI * 0.8:
@@ -279,10 +277,10 @@ class Robot:
 
 
 # ---------------------------------------------------------------------- CLI
-def _jadwal_dry_run(hw, t_mulai, saat=1.0, tombol=None):
+def _jadwal_dry_run(hw, t_mulai, saat=1.0, tombol="teh"):
     """Suntik satu tekanan tombol pada mode --dry-run."""
     if hasattr(hw, "tekan") and time.monotonic() - t_mulai > saat:
-        hw.tekan(tombol or os.environ.get("ROBOT_FAKE_PB", "teh"))
+        hw.tekan(tombol)
         return True
     return False
 
@@ -342,7 +340,7 @@ def main(argv=None):
         os.environ["VISION_BACKEND"] = args.vision
     if args.no_motor:
         os.environ["ROBOT_DRY"] = "1"          # GPIO palsu, kamera + model tetap asli
-    hardware.DRY = os.environ.get("ROBOT_DRY") == "1"
+    dry = os.environ.get("ROBOT_DRY") == "1"
 
     if args.debug:
         os.makedirs(args.debug, exist_ok=True)
@@ -355,7 +353,7 @@ def main(argv=None):
     mode = "tanpa motor" if args.no_motor else ("dry-run" if args.dry_run else "Pi")
     jarak = robot.hw.jarak_cm()
     us = (f"{jarak:.0f} cm" if jarak is not None else
-          "tidak ada pantulan (pakai lebar kotak)" if C.US_AKTIF and not hardware.DRY
+          "tidak ada pantulan (pakai lebar kotak)" if C.US_AKTIF and not dry
           else "tidak dipakai")
     print(f"mode={mode} visi={os.environ.get('VISION_BACKEND', C.VISION_BACKEND)} "
           f"berhenti_di={C.JARAK_BERHENTI_CM:.0f}cm/w={C.W_BERHENTI:.2f} ultrasonik={us}")
@@ -382,7 +380,6 @@ def main(argv=None):
                 nomor += 1
                 if nomor % max(1, args.debug_setiap) == 0:
                     daftar = robot.det.detect(frame)
-                    robot.deteksi_terakhir = daftar
                     berkas = os.path.join(args.debug, f"frame_{nomor:06d}.jpg")
                     vision.cv2.imwrite(berkas, vision.gambar_debug(frame, daftar))
 

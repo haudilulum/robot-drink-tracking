@@ -1,12 +1,13 @@
 """Visi: mengubah frame kamera menjadi daftar kandidat target.
 
 Setiap deteksi: (label, cx, cy, w, h, conf) dengan semua nilai ternormalisasi 0..1
-terhadap ukuran frame. ``w`` dipakai sebagai ukuran jarak: makin lebar kotak,
-makin dekat botolnya.
+terhadap ukuran frame. ``w`` adalah cadangan ukuran jarak (makin lebar kotak,
+makin dekat botolnya) saat ultrasonik tidak memberi pantulan.
 
 Backend yang tersedia (pilih di config.VISION_BACKEND atau --vision):
   yolo    : model 2 kelas ONNX lewat cv2.dnn, dijalankan di thread terpisah
-            (tanpa torch; wajib async karena satu frame butuh ~1,2 s di Pi 3B+)
+            (tanpa torch; async karena satu deteksi jauh lebih lama dari satu
+            putaran loop 20 Hz)
   fake    : simulasi untuk menguji state machine tanpa kamera
 """
 
@@ -23,6 +24,11 @@ try:
 except Exception:                       # pragma: no cover - board tanpa opencv
     ADA_CV = False
 
+# Jangan arahkan ke python3-opencv dari apt: versi 4.10 memuat model tanpa error
+# tetapi deteksinya selalu kosong.
+PESAN_TANPA_CV = ("opencv belum terpasang: Pi -> bash scripts/install_pi.sh, "
+                  "laptop -> pip install -r requirements.txt")
+
 
 # --------------------------------------------------------------------- kamera
 class Kamera:
@@ -30,7 +36,7 @@ class Kamera:
 
     def __init__(self, indeks=None, lebar=None, tinggi=None):
         if not ADA_CV:
-            raise RuntimeError("opencv belum terpasang (sudo apt install python3-opencv)")
+            raise RuntimeError(PESAN_TANPA_CV)
         if indeks is None:
             # --kamera di CLI (laptop sering bukan indeks 0)
             indeks = int(os.environ.get("KAMERA_INDEKS", C.KAMERA_INDEKS))
@@ -45,9 +51,6 @@ class Kamera:
         self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.lebar)
         self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.tinggi)
         self.cap.set(cv2.CAP_PROP_BUFFERSIZE, C.KAMERA_BUFFER)
-        self.ukuran = (int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)),
-                       int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT)))
-        self._hangat = 0
         for _ in range(C.WARMUP_FRAME):
             self.cap.read()
 
@@ -116,7 +119,7 @@ class YoloDetector(DetektorKamera):
     def __init__(self, kamera=None, path=None):
         super().__init__(kamera)
         if not ADA_CV:
-            raise RuntimeError("opencv belum terpasang")
+            raise RuntimeError(PESAN_TANPA_CV)
         path = path or C.YOLO_MODEL_PATH
         if not os.path.exists(path):
             raise RuntimeError(f"model YOLO tidak ada: {path}")
@@ -204,8 +207,8 @@ class AsyncDetector:
 
     Loop kendali tetap berjalan 20 Hz: ``detect(frame)`` hanya menyerahkan frame
     terbaru ke thread pekerja, lalu langsung mengembalikan hasil terakhir — tidak
-    pernah menunggu. Tanpa ini, YOLOv8n di Pi 3B+ menghentikan robot ~1,2 detik
-    setiap kali memeriksa gambar, dan fase mencari menjadi tersendat.
+    pernah menunggu. Tanpa ini, robot berhenti selama satu deteksi YOLO
+    (ratusan ms di Pi 3B+) setiap kali memeriksa gambar, dan gerak tersendat.
 
     Hasil yang lebih tua dari ``batas_usang_s`` sengaja dibuang (dianggap target
     hilang) supaya robot tidak mengejar posisi botol yang sudah tidak berlaku.
@@ -274,9 +277,8 @@ class AsyncDetector:
 class AlurDetector:
     """Geser kotak deteksi antar-inferensi dengan optical flow (Lucas-Kanade).
 
-    YOLO 416 di Pi 3B+ butuh ~1,75 s per deteksi (angka terukur di proyek
-    human-tracking-robot-v2), jadi kotak yang dibiarkan diam akan tertinggal jauh
-    dari botol begitu robot berbelok. Optical flow hanya ~5 ms/frame, sehingga
+    Satu deteksi YOLO di Pi 3B+ butuh ratusan ms, jadi kotak yang dibiarkan diam
+    akan tertinggal dari botol begitu robot berbelok. Optical flow hanya ~5 ms/frame, sehingga
     kotak tetap menempel di botol pada setiap frame kamera; YOLO dipakai untuk
     mengunci ulang posisi + label, bukan untuk setiap frame.
 
@@ -307,8 +309,6 @@ class AlurDetector:
     def detect(self, frame):
         masuk = self.dalam.detect(frame)
         if not self.aktif or frame is None:
-            return masuk
-        if not ADA_CV:
             return masuk
         abu = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         if masuk and masuk != self._masuk:                 # deteksi baru: kunci ulang
@@ -372,10 +372,10 @@ def make(backend=None, kamera=None):
     backend = backend or os.environ.get("VISION_BACKEND", C.VISION_BACKEND)
     if backend == "fake":
         return FakeDetector()
-    if backend not in ("yolo", "fake"):
+    if backend != "yolo":
         raise ValueError(f"backend visi tidak dikenal: {backend}")
     if not ADA_CV:
-        raise RuntimeError("opencv belum terpasang (sudo apt install python3-opencv)")
+        raise RuntimeError(PESAN_TANPA_CV)
     # Periksa model DULU: di instalasi baru yang paling sering kurang adalah model,
     # bukan kamera. Pesan "kamera tidak bisa dibuka" hanya menyesatkan.
     if not os.path.exists(C.YOLO_MODEL_PATH):
@@ -383,7 +383,7 @@ def make(backend=None, kamera=None):
             f"model YOLO belum ada: {C.YOLO_MODEL_PATH}\n"
             "latih dulu di Roboflow/Colab lalu taruh berkas ONNX di models/")
     kamera = kamera if kamera is not None else Kamera()
-    # YOLO selalu async: satu frame butuh ~1,2 s, loop kendali tidak boleh menunggu.
+    # YOLO selalu async: loop kendali tidak boleh menunggu deteksi.
     return AlurDetector(AsyncDetector(YoloDetector(kamera)), aktif=C.YOLO_ALUR)
 
 

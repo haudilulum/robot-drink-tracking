@@ -11,7 +11,7 @@ import vision
 
 
 class DetLambat:
-    """Detektor yang sengaja lambat, meniru YOLOv8n di Pi 3B+ (~1,2 s/frame)."""
+    """Detektor yang sengaja lambat, meniru YOLO di Pi 3B+ (jauh lebih lambat dari loop)."""
 
     def __init__(self, tunda_s=0.20):
         self.tunda_s = tunda_s

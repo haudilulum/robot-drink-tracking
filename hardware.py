@@ -51,8 +51,12 @@ def _ultrasonik():
 
 class Hardware:
     def __init__(self):
-        from gpiozero import Button, Motor
-
+        try:
+            from gpiozero import Button, Motor
+        except ImportError:                 # laptop: paket GPIO memang tidak ada
+            raise RuntimeError(
+                "gpiozero tidak terpasang — ini mode Pi. Di laptop pakai "
+                "--no-motor (kamera asli, motor palsu) atau --dry-run")
         self.kiri_depan = Motor(forward=C.PIN_MOTOR_KIRI_DEPAN_MAJU,
                                 backward=C.PIN_MOTOR_KIRI_DEPAN_MUNDUR)
         self.kiri_belakang = Motor(forward=C.PIN_MOTOR_KIRI_BELAKANG_MAJU,
