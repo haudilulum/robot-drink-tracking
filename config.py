@@ -39,9 +39,9 @@ PIN_US_ECHO = 24             # ECHO 5 V -> pembagi 1k/2k -> 3,3 V ke GPIO (WAJIB
 # ---------------------------------------------------------------- Tombol
 BOUNCE_S = 0.06             # debounce gpiozero; event-driven, tidak ada press yang hilang
 # Jenis tombol PB1/PB2:
-#   True  = latching (tekan-kunci): ON = cari botol itu, OFF = berhenti
 #   False = momentary (tekan-lepas): tekan = mulai, tekan tombol sama lagi = berhenti
-PB_LATCHING = True
+#   True  = latching (tekan-kunci): ON = cari botol itu, OFF = berhenti
+PB_LATCHING = False         # tombol yang terpasang: push button biasa (momentary)
 
 # ---------------------------------------------------------------- Motor (duty 0..1)
 SPEED_MAJU = 0.55           # kecepatan dasar saat mendekat

@@ -6,9 +6,9 @@ Alur:
     DEKATI --target hilang > GRACE--> CARI
     Jarak berhenti dari ultrasonik; lebar kotak hanya cadangan bila sensor
     tidak memberi pantulan (atau tidak ada, mis. di laptop).
-    Latching (PB_LATCHING=True): saklar OFF = berhenti; setelah sampai, matikan
-    lalu nyalakan lagi untuk pesanan berikutnya.
-    Momentary: tekan tombol yang sama saat robot bergerak = berhenti.
+    Tombol momentary (PB_LATCHING=False): tekan = mulai; tombol yang sama
+    ditekan lagi saat robot bergerak = berhenti; tombol lain = ganti target.
+    Latching (PB_LATCHING=True): saklar ON = cari, OFF = berhenti.
 
 Jalan di Pi        : .venv/bin/python main.py
 Laptop, webcam     : python main.py --no-motor --debug foto/debug

@@ -3,8 +3,8 @@
 Robot 4WD pengantar minuman: tekan tombol, robot memutar badan mencari botol yang
 diminta, mendekatinya, lalu berhenti di depannya.
 
-- **PB1 → teh**, **PB2 → fanta** — saklar **latching** (tekan-kunci): ON = cari
-  botol itu, OFF = berhenti.
+- **PB1 → teh**, **PB2 → fanta** — push button **momentary** (tekan-lepas):
+  tekan = mulai, tekan tombol yang sama lagi saat robot bergerak = berhenti.
 - Botol dikenali model **YOLO11n** hasil latih sendiri (`models/teh_fanta.onnx`,
   input 320, sudah ada di repo), dijalankan dengan `cv2.dnn`.
 - Jarak berhenti diukur **sensor ultrasonik HC-SR04**; lebar kotak deteksi dipakai
@@ -21,8 +21,8 @@ DEKATI ──ultrasonik ≤ 20 cm tapi botol di samping──▶ GAGAL (rintanga
 DEKATI ──target hilang > 1 s──▶ CARI
 CARI   ──20 s tanpa target──▶ GAGAL ──▶ IDLE
 DEKATI ──30 s tak pernah sampai──▶ GAGAL ──▶ IDLE
-saklar dimatikan (OFF) saat bergerak ──▶ berhenti seketika
-saklar lain dinyalakan saat bergerak ──▶ ganti target, mulai cari lagi
+tombol yang sama ditekan lagi saat bergerak ──▶ berhenti seketika
+tombol lain ditekan saat bergerak ──▶ ganti target, mulai cari lagi
 ```
 
 ## Mode menjalankan
@@ -110,13 +110,13 @@ Hentikan dengan Ctrl-C.
 | Motor DC gearbox + roda | 4 set | motor "TT" kuning sudah cukup; 4 roda digerakkan semua |
 | Baterai 2S (7,4 V) | 1 | 2× 18650 + holder, atau LiPo 2S; **maksimal 10 V** ke MX1508 |
 | Saklar on/off | 1 | pemutus daya baterai |
-| Push button latching | 2 | tekan-kunci (self-lock), 2 kaki, tidak perlu modul |
+| Push button momentary | 2 | tekan-lepas biasa, 2 kaki, tidak perlu modul |
 | Sensor ultrasonik HC-SR04 | 1 | + resistor 1 kΩ dan 2 kΩ untuk pembagi tegangan ECHO |
 | Bodi | 1 | akrilik/3D print; kamera dipasang tetap di depan bodi |
 
 Yang **tidak** dibutuhkan: roda bebas/castor, layar, keyboard. Karena keempat
 roda digerakkan (skid-steer), bodi tidak butuh titik tumpu ketiga — castor hanya
-dipakai pada robot 2WD. Robot sepenuhnya dikendalikan dua saklar.
+dipakai pada robot 2WD. Robot sepenuhnya dikendalikan dua tombol.
 
 ## 2. Rakit dan kabel
 
@@ -133,20 +133,17 @@ dipakai pada robot 2WD. Robot sepenuhnya dikendalikan dua saklar.
 | HC-SR04 TRIG | 23 | langsung ke GPIO |
 | HC-SR04 ECHO | 24 | **lewat pembagi tegangan**, jangan langsung |
 
-### Cara pakai saklar latching
+### Cara pakai tombol momentary
 
 | Aksi | Hasil |
 |---|---|
-| Saklar teh **ON** | robot mencari teh lalu mendekat |
-| Saklar teh **OFF** saat robot bergerak | robot berhenti seketika |
-| Robot sudah sampai | robot diam; saklar teh masih ON — **matikan dulu**, nyalakan lagi untuk pesanan berikutnya |
-| Saklar fanta ON saat teh masih ON | target pindah ke fanta |
-| Fanta lalu OFF, teh masih ON | target kembali ke teh |
-| Saklar sudah ON saat Pi menyala | **diabaikan** (robot tidak jalan sendiri setelah boot); log mencetak `!! saklar ... sudah ON` |
+| Tekan **PB1** (teh) | robot mencari teh lalu mendekat |
+| Tekan tombol yang sama lagi saat robot bergerak | robot berhenti seketika |
+| Tekan **PB2** (fanta) saat robot bergerak | target pindah ke fanta |
+| Robot sudah sampai | robot diam; tekan tombol lagi untuk pesanan berikutnya |
 
-Kalau nanti diganti tombol tekan-lepas biasa (momentary), ubah
-`PB_LATCHING = False` di `config.py`: tekan = mulai, tekan tombol yang sama lagi
-= berhenti.
+Kalau nanti diganti saklar latching (tekan-kunci), ubah `PB_LATCHING = True`
+di `config.py`: ON = cari botol itu, OFF = berhenti.
 
 ### Sensor ultrasonik HC-SR04
 
@@ -304,11 +301,11 @@ tukar kabel di driver secara asal, karena urutan pin juga dipakai saat memutar
 badan. Uji belok terakhir memastikan kedua sisi melawan arah dengan benar; kalau
 robot justru maju lurus, salah satu sisi masih terbalik.
 
-Kedua saklar (tanpa menggerakkan motor) — PB1 ON harus mencetak `teh`, OFF
-mencetak `teh_lepas`; PB2 sama dengan `fanta`:
+Kedua tombol (tanpa menggerakkan motor) — tekan PB1 harus mencetak `teh`,
+tekan PB2 mencetak `fanta`:
 
 ```bash
-.venv/bin/python -c "import hardware;hw=hardware.make();print('ON/OFF-kan saklar (Ctrl-C keluar)');[print('  ->',hw.read_button()) or __import__('time').sleep(0.1) for _ in iter(int,1)]"
+.venv/bin/python -c "import hardware;hw=hardware.make();print('tekan-lepas tombol (Ctrl-C keluar)');[print('  ->',hw.read_button()) or __import__('time').sleep(0.1) for _ in iter(int,1)]"
 ```
 
 ### Ultrasonik
@@ -364,7 +361,7 @@ terlewat di antara dua deteksi yang berjarak ±1 s.
 **d. `KP_BELOK` (0,85)** — koreksi belok. Terlalu besar: robot mengayun
 kiri-kanan. Terlalu kecil: botol keluar frame sebelum sempat dikoreksi.
 
-Setelah angka-angka ini benar, robot sudah memenuhi konsep: nyalakan saklar,
+Setelah angka-angka ini benar, robot sudah memenuhi konsep: tekan tombol,
 menyapu mencari, mendekat, berhenti.
 
 Tandanya hanya gerak: **sampai** = robot diam tepat di depan botol, **gagal** =
@@ -403,8 +400,8 @@ siap — PB1 = teh, PB2 = fanta. Ctrl-C untuk keluar.
 [DEKATI] sampai di teh
 ```
 
-Nyalakan saklar PB1/PB2 di robot; matikan untuk berhenti. Ctrl-C menghentikan
-program dan motor.
+Tekan PB1/PB2 di robot untuk memulai; tekan tombol yang sama lagi untuk
+berhenti. Ctrl-C menghentikan program dan motor.
 
 Opsi yang berguna saat manual:
 
@@ -487,7 +484,7 @@ menabrak.
 | `config.py` | pin, ambang, gain, setelan model & gerak — semua angka di satu tempat |
 | `main.py` | state machine + CLI (mode Pi / `--no-motor` / `--foto` / `--dry-run`) |
 | `vision.py` | kamera, `YoloDetector`, `AsyncDetector`, `AlurDetector`, `FakeDetector` |
-| `hardware.py` | 4 motor + 2 saklar + ultrasonik, dan versi palsunya |
+| `hardware.py` | 4 motor + 2 tombol + ultrasonik, dan versi palsunya |
 | `models/teh_fanta.onnx` | YOLO11n, kelas `["fanta","teh"]`, input 320 |
 | `scripts/install_pi.sh` | venv + OpenCV 5.x + cek + unit systemd |
 | `tests/` | 73 unit test + `uji_integrasi_dunia.py` (loop tertutup sintetis) |
