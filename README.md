@@ -14,12 +14,12 @@ diminta, mendekatinya, lalu berhenti di depannya.
   2× MX1508, 4 motor DC gearbox, HC-SR04.
 
 ```
-IDLE ──PB1/PB2──▶ CARI (putar 30°, diam, periksa, ulangi) ──target stabil──▶ DEKATI
+IDLE ──PB1/PB2──▶ CARI (diam 2 s → putar 30° → diam 1,5 s + periksa, ulangi) ──target stabil──▶ DEKATI
 DEKATI ──ultrasonik ≤ 20 cm (botol di tengah)──▶ SAMPAI (stop) ──▶ IDLE
 DEKATI ──tanpa pantulan, kotak ≥ W_BERHENTI──▶ SAMPAI (stop) ──▶ IDLE
 DEKATI ──ultrasonik ≤ 20 cm tapi botol di samping──▶ GAGAL (rintangan)
 DEKATI ──target hilang > 1 s──▶ CARI
-CARI   ──20 s tanpa target──▶ GAGAL ──▶ IDLE
+CARI   ──45 s tanpa target──▶ GAGAL ──▶ IDLE
 DEKATI ──30 s tak pernah sampai──▶ GAGAL ──▶ IDLE
 tombol yang sama ditekan lagi saat bergerak ──▶ berhenti seketika
 tombol lain ditekan saat bergerak ──▶ ganti target, mulai cari lagi
@@ -353,10 +353,18 @@ Letakkan botol pada jarak yang Anda inginkan (mis. 35 cm dari kamera), jalankan
 `.venv/bin/python main.py --debug foto/debug`, baca `w=` saat kotak menempel di botol, lalu
 set `W_BERHENTI` ke angka itu dan `W_MULAI_PELAN` ≈ 0,6 × `W_BERHENTI`.
 
-**c. `DERAJAT_PER_DETIK` (90)** — kecepatan putar sebenarnya. Jalankan mode cari,
-hitung berapa detik robot berputar sampai 360° (12 langkah × 30°), lalu
+**c. `SPEED_PUTAR` (0,35) dan `DERAJAT_PER_DETIK` (60)** — kecepatan putar saat
+mencari. Kalau `SPEED_PUTAR` diubah, ukur ulang `DERAJAT_PER_DETIK`: jalankan mode
+cari, hitung berapa detik robot berputar sampai 360° (12 langkah × 30°), lalu
 `DERAJAT_PER_DETIK = 360 / detik`. Menyapu lebih cepat dari ±45°/s membuat botol
 terlewat di antara dua deteksi yang berjarak ±1 s.
+
+**c2. `JEDA_AWAL_S` (2,0) dan `JEDA_PERIKSA_S` (1,5)** — lama robot berdiri diam:
+2 detik pertama setelah tombol ditekan (biar kamera melihat lurus ke depan dulu),
+lalu 1,5 detik di setiap posisi berhenti. `JEDA_PERIKSA_S` harus **lebih lama dari
+satu siklus deteksi** di Pi — lihat selisih waktu antar baris `[DEKATI]` di log
+`--debug` atau `journalctl`. Kalau deteksi baru muncul 2 s sekali, pakai 2,2.
+Kalau robot berputar lagi sebelum sempat "melihat", naikkan angka ini.
 
 **d. `KP_BELOK` (0,85)** — koreksi belok. Terlalu besar: robot mengayun
 kiri-kanan. Terlalu kecil: botol keluar frame sebelum sempat dikoreksi.
@@ -514,6 +522,13 @@ Tes dijalankan setelah mengubah kode:
   atau dinding samping; naikkan sensor dan pastikan menghadap lurus.
 - **Robot berhenti-maju berulang** — deteksi sering putus; naikkan `GRACE_HILANG_S`
   atau turunkan `CONF_MIN`.
+- **Robot berputar terus, botol tidak pernah terdeteksi** — putaran lebih cepat
+  dari deteksi. Naikkan `JEDA_PERIKSA_S` (mis. 2,0–2,5) dan/atau turunkan
+  `SPEED_PUTAR` ke 0,30; setelah `SPEED_PUTAR` diubah, ukur ulang
+  `DERAJAT_PER_DETIK` (bagian 6c). Kalau tetap kosong, cek `--debug foto/debug`:
+  botol terlihat tapi tidak ada kotak → cahaya/label/`CONF_MIN`, bukan kecepatan.
+- **Setelah tombol ditekan robot langsung berputar** — `JEDA_AWAL_S` membuatnya
+  diam 2 s dulu; kalau masih kurang, naikkan.
 - **`no pin factory found`** — `ls /dev/gpiochip*` harus ada; pastikan
   `python3-lgpio` terpasang, lalu reboot.
 - **Robot tidak bergerak walau duty 0,4** — deadband motor atau baterai drop; ukur

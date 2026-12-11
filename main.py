@@ -48,6 +48,7 @@ class Robot:
         self.perintah_ingat = (0.0, 0.0)   # duty terakhir saat maju ke target
         self.generasi_stabil = -1          # generasi hasil deteksi yang dihitung
         self.lebar_riwayat = collections.deque(maxlen=C.W_FILTER_N)
+        self.jeda_awal = False             # True: masih diam setelah tombol ditekan
 
     # ---------------------------------------------------------------- utilitas
     def log(self, *a):
@@ -70,6 +71,7 @@ class Robot:
         self.langkah = 0
         self.fase = "periksa"
         self.t_fase = self.jam()
+        self.jeda_awal = True
         self.perintah_ingat = (0.0, 0.0)
         self.generasi_stabil = -1
         self.lebar_riwayat.clear()
@@ -149,6 +151,10 @@ class Robot:
 
     # ------------------------------------------------------------ cari target
     def _cari(self, frame, t):
+        if t - self.t_mulai > C.TIMEOUT_CARI_S:
+            self.gagal(f"{C.TIMEOUT_CARI_S:.0f} s tidak menemukan {self.target}")
+            return
+
         if self.fase == "putar":
             self.hw.drive(C.SPEED_PUTAR * self.arah, -C.SPEED_PUTAR * self.arah)
             if t - self.t_fase >= self._durasi_putar():
@@ -165,7 +171,8 @@ class Robot:
             # berkali-kali; tanpa cek generasi, satu deteksi bisa langsung
             # dianggap "3 frame stabil".
             generasi = getattr(self.det, "generasi", None)
-            if generasi is None or generasi != self.generasi_stabil:
+            baru = generasi is None or generasi != self.generasi_stabil
+            if baru:
                 self.stabil += 1
                 self.generasi_stabil = generasi
             self.t_lihat = t
@@ -176,10 +183,12 @@ class Robot:
             return
 
         self.stabil = 0
+        if self.jeda_awal:
+            if t - self.t_mulai < C.JEDA_AWAL_S:
+                return
+            self.jeda_awal = False
+            self.t_fase = t
         if t - self.t_fase < C.JEDA_PERIKSA_S:
-            return
-        if t - self.t_mulai > C.TIMEOUT_CARI_S:
-            self.gagal(f"{C.TIMEOUT_CARI_S:.0f} s tidak menemukan {self.target}")
             return
         self._langkah_berikut()
 

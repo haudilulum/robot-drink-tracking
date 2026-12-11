@@ -320,7 +320,7 @@ class TesCariPutar(unittest.TestCase):
         r, hw, jam = robot_uji(DetUji([]))
         hw.tekan("teh")
         r.step(None)
-        langkah = int((C.JEDA_PERIKSA_S + C.MIN_PUTAR_S) / 0.05) + 6
+        langkah = int((C.JEDA_AWAL_S + C.JEDA_PERIKSA_S + C.MIN_PUTAR_S) / 0.05) + 6
         jalankan(r, jam, langkah)
         self.assertEqual(r.state, "CARI")
         putar = [a for a in hw.aksi if a[0] == "drive" and a[1] * a[2] < 0]

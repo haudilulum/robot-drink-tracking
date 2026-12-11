@@ -48,7 +48,7 @@ SPEED_MAJU = 0.55           # kecepatan dasar saat mendekat
 SPEED_MIN = 0.35            # batas bawah yang masih menggerakkan roda (kalibrasi!)
 KOREKSI_MAKS = 0.45         # batas koreksi belok
 KP_BELOK = 0.85             # P-gain: error tengah frame -> belok
-SPEED_PUTAR = 0.50          # duty saat memutar badan untuk mencari
+SPEED_PUTAR = 0.35          # duty saat memutar badan untuk mencari (pelan = tidak blur)
 W_MULAI_PELAN = 0.11        # lebar bbox / lebar frame saat mulai mengurangi gas
 W_BERHENTI = 0.18           # lebar bbox / lebar frame -> anggap sudah sampai
                             # Dari dataset v3: botol berdiri setinggi ~4,8x lebarnya;
@@ -73,14 +73,15 @@ US_TENGAH = 0.20            # |cx-0.5| <= ini: botol dianggap tepat di depan sen
 
 # ---------------------------------------------------------------- Pencarian (putar-periksa)
 SUDUT_LANGKAH = 30          # derajat per langkah putar
-DERAJAT_PER_DETIK = 90      # kecepatan putar terukur (kalibrasi di lantai)
+DERAJAT_PER_DETIK = 60      # kecepatan putar terukur pada duty 0,35 (ukur ulang di lantai)
 MIN_PUTAR_S = 0.18          # kompensasi deadband motor saat mulai berputar
-JEDA_PERIKSA_S = 0.12       # diamkan chassis dulu sebelum kamera dipercaya
+JEDA_AWAL_S = 2.0           # setelah tombol ditekan: diam dulu, kamera melihat ke depan
+JEDA_PERIKSA_S = 1.5        # diam di tiap posisi >= satu siklus deteksi (Pi: 0,5-1,2 s/frame)
 LANGKAH_PER_ARAH = 12       # setelah 12 langkah (360 derajat) balik arah putar
 FRAME_STABIL = 3            # butuh N frame berturut-turut sebelum target dipercaya
 
 # ---------------------------------------------------------------- Waktu
-TIMEOUT_CARI_S = 20.0       # menyerah kalau target tak ketemu
+TIMEOUT_CARI_S = 45.0       # menyerah kalau target tak ketemu (satu sapuan ±24 s)
 TIMEOUT_DEKATI_S = 30.0     # menyerah kalau sudah dekat tapi tak pernah sampai
 GRACE_HILANG_S = 1.0        # toleransi target hilang sesaat saat mendekat
 LOOP_HZ = 20
