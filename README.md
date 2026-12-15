@@ -446,6 +446,45 @@ Kalau ada masalah, kirim keluaran `journalctl -u robot-drink-tracking -n 50`.
 
 ---
 
+## 8. Ambil data pengujian (UAS)
+
+Langkah lengkap (matriks 100 trial, skenario, statistik) ada di
+[`PROSEDUR_PENGUJIAN.md`](PROSEDUR_PENGUJIAN.md). Ringkasnya:
+
+```bash
+# 1) trial robot: satu CSV per trial
+python3 main.py --log data/uji/S1-01.csv --seconds 60
+
+# 2) frame dari video sesi
+python3 scripts/potong_frame.py --video data/uji/video/S1.mp4 \
+    --out data/uji/frame/S1 --interval 2
+
+# 3) baseline warna: kalibrasi dari sesi latih, lalu deteksi
+python3 scripts/baseline_warna.py kalibrasi \
+    --frames data/uji/frame/S1 --label data/uji/label/S1
+python3 scripts/baseline_warna.py deteksi \
+    --frames data/uji/frame/S3 --out data/uji/baseline/pred_S3.csv
+
+# 4) prediksi AI pada frame yang sama
+python3 scripts/deteksi_yolo.py --frames data/uji/frame/S3 \
+    --out data/uji/ai/pred_S3.csv
+
+# 5) precision/recall/F1 (plus 10 blok trial per sesi)
+python3 scripts/hitung_deteksi.py --frames data/uji/frame/S3 \
+    --label data/uji/label/S3 \
+    --pred baseline=data/uji/baseline/pred_S3.csv \
+    --pred ai=data/uji/ai/pred_S3.csv \
+    --blok 10 --out data/uji/tabel_deteksi.csv \
+    --out-trial data/uji/trial_deteksi.csv
+
+# 6) RMSE cx, waktu, success rate dari CSV trial
+python3 scripts/hitung_trial.py --dir data/uji \
+    --hasil data/uji/hasil_trial.csv --out data/uji/tabel_kendali.csv
+```
+
+`hasil_trial.csv` diisi manual setelah menonton rekaman, minimal kolom
+`trial,sukses` (1/0). Trial gagal tetap disimpan dan dihitung.
+
 ## Lampiran
 
 ### Kenapa lebar kotak tetap dipakai walau ada ultrasonik
@@ -497,6 +536,12 @@ menabrak.
 | `hardware.py` | 4 motor + 2 tombol + ultrasonik, dan versi palsunya |
 | `models/teh_fanta.onnx` | YOLO11n, kelas `["fanta","teh"]`, input 320 |
 | `scripts/install_pi.sh` | venv + OpenCV 5.x + cek + unit systemd |
+| `scripts/potong_frame.py` | potong video sesi → frame .jpg interval tetap |
+| `scripts/baseline_warna.py` | baseline deteksi warna (`kalibrasi` / `deteksi`) |
+| `scripts/deteksi_yolo.py` | prediksi model ONNX per frame → CSV |
+| `scripts/hitung_deteksi.py` | precision/recall/F1 per sesi dan per blok |
+| `scripts/hitung_trial.py` | RMSE `cx`, waktu, success rate dari CSV trial |
+| `PROSEDUR_PENGUJIAN.md` | langkah pengambilan data sesuai ketentuan UAS |
 | `tests/` | 73 unit test + `uji_integrasi_dunia.py` (loop tertutup sintetis) |
 
 Tes dijalankan setelah mengubah kode:

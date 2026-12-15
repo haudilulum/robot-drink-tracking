@@ -44,27 +44,41 @@ diulang** — jangan mencampur data dari dua konfigurasi.
 
 ## 4. Fase A — dataset dan evaluasi deteksi (frame-level)
 
-1. Rekam 5 sesi video kamera diam, satu per skenario, 60–180 detik:
+1. Rekam 5 sesi video kamera diam, satu per skenario, 60–180 detik
+   (simpan sebagai `data/uji/video/S1.mp4` … `S5.mp4`).
+2. Ekstrak frame dengan interval tetap (mis. 2 detik):
    ```bash
-   python3 -m vision  # (opsional) cek kamera hidup
-   # rekam dengan alat perekam yang sama untuk semua sesi; simpan sebagai
-   # data/uji/video/S1.mp4 ... S5.mp4
+   python3 scripts/potong_frame.py --video data/uji/video/S1.mp4 \
+       --out data/uji/frame/S1 --interval 2
    ```
-2. Ekstrak frame tetap, mis. satu frame tiap 2 detik, simpan ke
-   `data/uji/frame/<sesi>/` (jangan mengubah interval setelah anotasi dimulai).
+   Jangan mengubah `--interval` setelah anotasi dimulai.
 3. Anotasi manual kotak botol (format YOLO, kelas `fanta`=0, `teh`=1) untuk
-   **semua** botol dalam frame. Simpan ke `data/uji/label/<sesi>/`.
-4. Pisahkan data per sesi: S1–S2 latih/validasi (bila model dilatih ulang),
-   S3–S5 uji. Model yang dipakai saat ini sudah dilatih sebelumnya; evaluasi
-   cukup memakai seluruh frame uji, tanpa data dari sesi uji masuk pelatihan
-   (hindari kebocoran).
-5. Baseline konvensional: jalankan detektor warna + rasio aspek pada frame
-   yang sama, simpan hasil ke `data/uji/baseline/pred_<sesi>.csv`
-   (kolom: `frame,x1,y1,x2,y2,label,skor`). Skrip baseline belum ada di repo —
-   ini prasyarat yang harus dibuat sebelum Fase A dijalankan.
-6. Hitung TP/FP/FN (IoU ≥ 0,5) dan precision/recall/F1 per sesi per metode,
-   tulis ke `data/uji/tabel_deteksi.csv`. Bagi frame tiap sesi menjadi 10 blok
-   berurutan yang tidak saling tumpang tindih → 50 baris trial baseline.
+   **semua** botol dalam frame, simpan ke `data/uji/label/<sesi>/`.
+4. Kalibrasi ambang warna baseline **hanya dari sesi latih** (S1–S2), lalu
+   jalankan baseline pada semua sesi:
+   ```bash
+   python3 scripts/baseline_warna.py kalibrasi \
+       --frames data/uji/frame/S1 --label data/uji/label/S1
+   python3 scripts/baseline_warna.py deteksi \
+       --frames data/uji/frame/S3 --out data/uji/baseline/pred_S3.csv
+   ```
+5. Prediksi AI pada frame yang sama:
+   ```bash
+   python3 scripts/deteksi_yolo.py --frames data/uji/frame/S3 \
+       --out data/uji/ai/pred_S3.csv
+   ```
+6. Hitung TP/FP/FN (IoU ≥ 0,5), precision/recall/F1 per sesi per metode;
+   `--blok 10` menghasilkan 10 baris trial per sesi (total 50 baris baseline):
+   ```bash
+   python3 scripts/hitung_deteksi.py --frames data/uji/frame/S3 \
+       --label data/uji/label/S3 \
+       --pred baseline=data/uji/baseline/pred_S3.csv \
+       --pred ai=data/uji/ai/pred_S3.csv \
+       --blok 10 --out data/uji/tabel_deteksi.csv \
+       --out-trial data/uji/trial_deteksi.csv
+   ```
+   Ulangi untuk S1–S5 (data S1–S2 hanya untuk kalibrasi, tetap dievaluasi
+   agar laporan punya angka pembanding).
 
 ## 5. Fase B — trial kendali robot (AI)
 
@@ -108,6 +122,13 @@ Kendali (dari CSV `--log`, hanya baris state `DEKATI`):
 - Success rate: proporsi trial sukses (definisi di §2), laporkan dengan
   interval Wilson 95 % (n = 10 per sel).
 - Waktu penyelesaian: `t_s` saat state berpindah ke `IDLE` setelah `SAMPAI`.
+- Semua metrik di atas dihitung otomatis dari CSV trial:
+  ```bash
+  python3 scripts/hitung_trial.py --dir data/uji \
+      --hasil data/uji/hasil_trial.csv --out data/uji/tabel_kendali.csv
+  ```
+  Isi `hasil_trial.csv` dengan kolom `trial,sukses` (1/0) setelah menonton
+  rekaman; kolom lain bebas.
 
 Deteksi (Fase A): precision, recall, F1 (IoU 0,5), per sesi per metode.
 
@@ -155,7 +176,17 @@ Komputasi:
 - [ ] skrip analisis (`scripts/analisis_uji.py`) + grafik
 - [ ] video demonstrasi MP4
 
-## 9. Perkiraan waktu
+## 9. Skrip yang dipakai
+
+| Skrip | Fungsi |
+|---|---|
+| `scripts/potong_frame.py` | potong video sesi jadi frame .jpg interval tetap |
+| `scripts/baseline_warna.py` | baseline konvensional: `kalibrasi` ambang HSV dari anotasi, lalu `deteksi` |
+| `scripts/deteksi_yolo.py` | jalankan model ONNX pada folder frame → CSV prediksi |
+| `scripts/hitung_deteksi.py` | precision/recall/F1 per sesi & per blok (IoU 0,5) |
+| `scripts/hitung_trial.py` | RMSE `cx`, waktu DEKATI, success rate dari CSV `--log` |
+
+## 10. Perkiraan waktu
 
 Fase A (rekam + ekstrak + anotasi) ±4 jam; Fase B 50 trial ±2 jam termasuk
 penataan ulang antar skenario; analisis ±1 jam.

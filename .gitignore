@@ -9,3 +9,4 @@ models/*.onnx
 !models/teh_fanta.onnx
 *.log
 .DS_Store
+data/uji/
