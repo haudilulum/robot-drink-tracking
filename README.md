@@ -36,7 +36,9 @@ tombol lain ditekan saat bergerak ──▶ ganti target, mulai cari lagi
 
 Opsi tambahan: `--kamera N` (indeks webcam), `--tombol-uji teh|fanta` (tombol yang
 ditekan otomatis pada `--no-motor`/`--dry-run`), `--debug DIR` (simpan frame
-berkotak), `--seconds N` (berhenti sendiri), `--diam` (log hanya perpindahan state).
+berkotak), `--seconds N` (berhenti sendiri), `--diam` (log hanya perpindahan state),
+`--log FILE.csv` (catat tiap frame: state, deteksi, jarak, duty roda — dipakai
+untuk data pengujian; langkah lengkapnya di `PROSEDUR_PENGUJIAN.md`).
 
 ---
 

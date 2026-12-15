@@ -18,6 +18,7 @@ Tanpa apa pun      : python main.py --dry-run --seconds 20
 
 import argparse
 import collections
+import csv
 import os
 import sys
 import time
@@ -49,6 +50,8 @@ class Robot:
         self.generasi_stabil = -1          # generasi hasil deteksi yang dihitung
         self.lebar_riwayat = collections.deque(maxlen=C.W_FILTER_N)
         self.jeda_awal = False             # True: masih diam setelah tombol ditekan
+        self.d_terakhir = None             # deteksi terakhir (untuk log CSV)
+        self.duty_terakhir = (0.0, 0.0)    # duty roda terakhir (untuk log CSV)
 
     # ---------------------------------------------------------------- utilitas
     def log(self, *a):
@@ -61,7 +64,7 @@ class Robot:
 
     def mulai(self, target):
         if self.state != "IDLE":
-            self.hw.stop()
+            self._diam()
         self.target = target
         if hasattr(self.det, "set_target"):
             self.det.set_target(target)
@@ -78,7 +81,7 @@ class Robot:
         self.log(f"tombol {target} -> mulai mencari")
 
     def berhenti(self, alasan=""):
-        self.hw.stop()
+        self._diam()
         self.target = None
         if hasattr(self.det, "set_target"):
             self.det.set_target(None)
@@ -86,13 +89,13 @@ class Robot:
         self.log("berhenti", alasan)
 
     def sampai(self):
-        self.hw.stop()
+        self._diam()
         self.log(f"sampai di {self.target}")
         self.tidur(C.PAUSE_SAMPAI_S)
         self.berhenti("(sampai)")
 
     def gagal(self, alasan):
-        self.hw.stop()
+        self._diam()
         self.log(f"menyerah: {alasan}")
         self.target = None
         if hasattr(self.det, "set_target"):
@@ -105,6 +108,15 @@ class Robot:
             return 0.0
         tanda = 1.0 if nilai > 0 else -1.0
         return tanda * max(abs(nilai), C.SPEED_MIN)
+
+    def _gerak(self, kiri, kanan):
+        """Perintah motor + catat duty untuk log CSV."""
+        self.duty_terakhir = (kiri, kanan)
+        self.hw.drive(kiri, kanan)
+
+    def _diam(self):
+        self.duty_terakhir = (0.0, 0.0)
+        self.hw.stop()
 
     # ------------------------------------------------------------------- loop
     def _tombol(self, pb):
@@ -139,7 +151,7 @@ class Robot:
             return
 
         if self.state == "IDLE":
-            self.hw.stop()
+            self._diam()
             return
 
         if self.state == "CARI":
@@ -156,15 +168,15 @@ class Robot:
             return
 
         if self.fase == "putar":
-            self.hw.drive(C.SPEED_PUTAR * self.arah, -C.SPEED_PUTAR * self.arah)
+            self._gerak(C.SPEED_PUTAR * self.arah, -C.SPEED_PUTAR * self.arah)
             if t - self.t_fase >= self._durasi_putar():
-                self.hw.stop()
+                self._diam()
                 self.fase = "periksa"
                 self.t_fase = t
             return
 
         # fase periksa: chassis diam dulu, baru kamera dipercaya
-        self.hw.stop()
+        self._diam()
         d = vision.pilih_target(self.det.detect(frame), self.target)
         if d is not None:
             # Dengan detektor async, detect() mengembalikan hasil cache yang sama
@@ -206,6 +218,7 @@ class Robot:
     # -------------------------------------------------------------- mendekati
     def _dekati(self, frame, t):
         d = vision.pilih_target(self.det.detect(frame), self.target)
+        self.d_terakhir = d
         jarak = self.hw.jarak_cm()
 
         if d is None:
@@ -218,7 +231,7 @@ class Robot:
             # Botol tidak bergerak: deteksi yang putus sesaat (osilasi kamera,
             # bayangan, satu frame buram) bukan alasan berhenti. Lanjutkan
             # perintah terakhir supaya robot tidak berhenti-maju berulang.
-            self.hw.drive(*self.perintah_ingat)
+            self._gerak(*self.perintah_ingat)
             if t - self.t_lihat > C.GRACE_HILANG_S:
                 self.log("target hilang -> cari ulang")
                 self.ke("CARI")
@@ -282,7 +295,7 @@ class Robot:
         # target di kanan -> roda kiri lebih cepat -> badan berbelok ke kanan
         kiri, kanan = self._duty(dasar + belok), self._duty(dasar - belok)
         self.perintah_ingat = (kiri, kanan)   # target statis: dipakai saat deteksi putus
-        self.hw.drive(kiri, kanan)
+        self._gerak(kiri, kanan)
 
 
 # ---------------------------------------------------------------------- CLI
@@ -335,6 +348,9 @@ def main(argv=None):
     ap.add_argument("--tombol-uji", default="teh",
                     choices=["teh", "fanta"], help="tombol yang disuntik saat --dry-run")
     ap.add_argument("--diam", action="store_true", help="log hanya perpindahan state")
+    ap.add_argument("--log", metavar="CSV", default=None,
+                    help="tulis log per frame (t_s,state,target,label,cx,cy,w,conf,"
+                         "jarak_cm,pwm_kiri,pwm_kanan) untuk data uji")
     args = ap.parse_args(argv)
 
     if args.kamera is not None:
@@ -377,6 +393,14 @@ def main(argv=None):
     periode = 1.0 / max(1, C.LOOP_HZ)
     sudah_disuntik = False
     nomor = 0
+    log = penulis = None
+    if args.log:
+        folder = os.path.dirname(os.path.abspath(args.log))
+        os.makedirs(folder, exist_ok=True)
+        log = open(args.log, "w", newline="", encoding="utf-8")
+        penulis = csv.writer(log)
+        penulis.writerow(["t_s", "state", "target", "label", "cx", "cy", "w", "conf",
+                          "jarak_cm", "pwm_kiri", "pwm_kanan"])
     try:
         while True:
             frame = robot.det.read()
@@ -384,6 +408,17 @@ def main(argv=None):
                 # tanpa tombol fisik: tekan --tombol-uji otomatis setelah 1 s
                 sudah_disuntik = _jadwal_dry_run(robot.hw, t0, 1.0, args.tombol_uji)
             robot.step(frame)
+
+            if penulis is not None:
+                d = robot.d_terakhir
+                jarak = robot.hw.jarak_cm()
+                penulis.writerow([
+                    f"{time.monotonic() - t0:.3f}", robot.state, robot.target or "",
+                    getattr(d, "label", ""), f"{d.cx:.4f}" if d else "",
+                    f"{d.cy:.4f}" if d else "", f"{d.w:.4f}" if d else "",
+                    f"{d.conf:.3f}" if d else "",
+                    "" if jarak is None else f"{jarak:.1f}",
+                    f"{robot.duty_terakhir[0]:.3f}", f"{robot.duty_terakhir[1]:.3f}"])
 
             if args.debug and hasattr(frame, "shape"):
                 nomor += 1
@@ -399,6 +434,8 @@ def main(argv=None):
     except KeyboardInterrupt:
         print("\ninterupsi")
     finally:
+        if log is not None:
+            log.close()
         robot.hw.close()
         robot.det.close()
     return 0
