@@ -448,42 +448,178 @@ Kalau ada masalah, kirim keluaran `journalctl -u robot-drink-tracking -n 50`.
 
 ## 8. Ambil data pengujian (UAS)
 
-Langkah lengkap (matriks 100 trial, skenario, statistik) ada di
-[`PROSEDUR_PENGUJIAN.md`](PROSEDUR_PENGUJIAN.md). Ringkasnya:
+Data yang dikumpulkan: **100 baris trial** = 50 trial kendali robot (AI) +
+50 baris deteksi frame-level (baseline), ditambah data komputasi. Semua hasil
+masuk ke `data/uji/` (tidak ikut repo). Aturan lengkap skenario & statistik ada
+di [`PROSEDUR_PENGUJIAN.md`](PROSEDUR_PENGUJIAN.md); di bawah ini urutan
+pengambilannya satu per satu.
+
+### Fase 0 — Bekukan kondisi (sekali, sebelum data pertama)
 
 ```bash
-# 1) trial robot: satu CSV per trial
-python3 main.py --log data/uji/S1-01.csv --seconds 60
-
-# 2) frame dari video sesi
-python3 scripts/potong_frame.py --video data/uji/video/S1.mp4 \
-    --out data/uji/frame/S1 --interval 2
-
-# 3) baseline warna: kalibrasi dari sesi latih, lalu deteksi
-python3 scripts/baseline_warna.py kalibrasi \
-    --frames data/uji/frame/S1 --label data/uji/label/S1
-python3 scripts/baseline_warna.py deteksi \
-    --frames data/uji/frame/S3 --out data/uji/baseline/pred_S3.csv
-
-# 4) prediksi AI pada frame yang sama
-python3 scripts/deteksi_yolo.py --frames data/uji/frame/S3 \
-    --out data/uji/ai/pred_S3.csv
-
-# 5) precision/recall/F1 (plus 10 blok trial per sesi)
-python3 scripts/hitung_deteksi.py --frames data/uji/frame/S3 \
-    --label data/uji/label/S3 \
-    --pred baseline=data/uji/baseline/pred_S3.csv \
-    --pred ai=data/uji/ai/pred_S3.csv \
-    --blok 10 --out data/uji/tabel_deteksi.csv \
-    --out-trial data/uji/trial_deteksi.csv
-
-# 6) RMSE cx, waktu, success rate dari CSV trial
-python3 scripts/hitung_trial.py --dir data/uji \
-    --hasil data/uji/hasil_trial.csv --out data/uji/tabel_kendali.csv
+cd ~/robot-drink-tracking && git pull
+sha256sum models/teh_fanta.onnx config.py | tee data/uji/manifest.txt
+python3 -c "import cv2, numpy; print(cv2.__version__, numpy.__version__)"
 ```
 
-`hasil_trial.csv` diisi manual setelah menonton rekaman, minimal kolom
-`trial,sukses` (1/0). Trial gagal tetap disimpan dan dihitung.
+Catat juga: tanggal, ruangan, jenis lampu, operator, tegangan baterai awal.
+`config.py` **tidak boleh diubah** sampai semua trial selesai — kalau berubah,
+seluruh data diulang.
+
+### Fase A — Data deteksi (frame-level)
+
+**A1. Rekam 5 video, satu per skenario** (kamera di posisi final, tidak diubah):
+
+```bash
+ffmpeg -f v4l2 -input_format mjpeg -video_size 640x480 -framerate 15 \
+  -i /dev/video0 -t 180 -c:v copy data/uji/video/S1.mp4
+```
+
+| Sesi | Isi rekaman |
+|---|---|
+| S1 | lampu penuh (≥300 lux), botol teh di depan, jarak 1,5 m |
+| S2 | redup 30–80 lux (ukur dengan luxmeter HP) |
+| S3 | botol dipindah bertahap 1 m → 2 m → 3 m |
+| S4 | botol teh dan fanta berdampingan, keduanya di frame |
+| S5 | orang melintas 2–3 kali, botol digeser ±30 cm |
+
+**A2. Potong jadi frame** (interval sama untuk semua sesi, jangan diubah
+setelah anotasi dimulai):
+
+```bash
+python3 scripts/potong_frame.py --video data/uji/video/S1.mp4 \
+  --out data/uji/frame/S1 --interval 2
+```
+
+180 detik → ±90 frame per sesi (±450 frame total).
+
+**A3. Anotasi manual** (labelImg, format YOLO) ke `data/uji/label/<sesi>/`:
+
+- kelas **0 = fanta**, **1 = teh** (harus sama dengan `YOLO_KELAS` di config);
+- anotasi **semua** botol di frame, bukan hanya target;
+- kotak rapat ke tepi botol; botol terpotong >50 % tinggi tidak dianotasi;
+- nama berkas label = nama frame (`frame_0001.txt`).
+
+**A4. Kalibrasi baseline warna** — hanya dari sesi latih (S1, S2):
+
+```bash
+python3 scripts/baseline_warna.py kalibrasi \
+  --frames data/uji/frame/S1 --label data/uji/label/S1
+```
+
+**A5. Jalankan baseline di semua sesi:**
+
+```bash
+for s in S1 S2 S3 S4 S5; do
+  python3 scripts/baseline_warna.py deteksi --frames data/uji/frame/$s \
+    --out data/uji/baseline/pred_$s.csv
+done
+```
+
+**A6. Jalankan AI pada frame yang sama:**
+
+```bash
+for s in S1 S2 S3 S4 S5; do
+  python3 scripts/deteksi_yolo.py --frames data/uji/frame/$s \
+    --out data/uji/ai/pred_$s.csv
+done
+```
+
+**A7. Hitung metrik** (IoU ≥ 0,5; `--blok 10` → 10 baris trial per sesi =
+50 baris baseline):
+
+```bash
+for s in S1 S2 S3 S4 S5; do
+  python3 scripts/hitung_deteksi.py --frames data/uji/frame/$s \
+    --label data/uji/label/$s \
+    --pred baseline=data/uji/baseline/pred_$s.csv \
+    --pred ai=data/uji/ai/pred_$s.csv \
+    --blok 10 --out data/uji/tabel_deteksi.csv \
+    --out-trial data/uji/trial_deteksi.csv
+done
+```
+
+### Fase B — Trial kendali robot (50 trial AI)
+
+Sebelum tiap trial: lantai datar, lintasan bersih, jarak awal ditandai lakban,
+botol penuh, baterai dicek, robot di titik start menghadap botol.
+
+Satu trial = satu perintah, lalu tekan tombol:
+
+```bash
+python3 main.py --log data/uji/S1-01.csv --seconds 60
+```
+
+1. Tekan PB1 (teh) atau PB2 (fanta) sesuai skenario.
+2. Robot diam 2 detik (jeda awal `JEDA_AWAL_S`), lalu menyapu; tiap posisi
+   berhenti 1,5 detik (`JEDA_PERIKSA_S`) memberi waktu deteksi.
+3. Tunggu sampai state `SAMPAI` (berhenti sendiri) atau maksimum 60 detik.
+4. Ctrl-C, pastikan CSV tersimpan.
+
+Catat hasil manual di `data/uji/hasil_trial.csv`:
+
+```
+trial,skenario,metode,sukses,waktu_s,catatan
+S1-01,S1,ai,1,18.4,berhenti 21 cm
+S1-02,S1,ai,0,60.0,tidak menemukan botol
+```
+
+`sukses` = 1 bila berhenti ≤ 25 cm dari botol yang benar tanpa menabrak.
+Kode trial: `S1-01` … `S5-10` (50 berkas). Urutan ulangan diacak; trial gagal
+**tetap disimpan**; salah prosedur diulang dengan kode yang sama; untuk S5
+catat bila target tertukar.
+
+Hitung metrik otomatis:
+
+```bash
+python3 scripts/hitung_trial.py --dir data/uji \
+  --hasil data/uji/hasil_trial.csv --out data/uji/tabel_kendali.csv
+```
+
+RMSE dihitung dari baris `state=DEKATI`: `sqrt(mean((cx-0.5)^2))`.
+
+### Fase C — Data komputasi
+
+Latency/FPS model (30 frame, frame pertama untuk pemanasan):
+
+```bash
+python3 - <<'PY'
+import time, cv2, config as C
+net = cv2.dnn.readNetFromONNX(C.YOLO_MODEL_PATH)
+f = cv2.imread("data/uji/frame/S1/frame_0001.jpg")
+blob = cv2.dnn.blobFromImage(f, 1/255.0, (C.YOLO_IMGSZ, C.YOLO_IMGSZ), swapRB=True)
+net.setInput(blob); net.forward()
+t = []
+for _ in range(30):
+    s = time.perf_counter(); net.setInput(blob); net.forward()
+    t.append(time.perf_counter() - s)
+t.sort(); print(f"median {t[15]*1000:.1f} ms, fps {30/sum(t):.2f}")
+PY
+```
+
+CPU/RAM saat robot berjalan: `top -b -n 1 -p $(pgrep -f main.py)` di tengah
+trial. Simpan ke `data/uji/komputasi.csv`; ulangi dengan `imgsz 640` sebagai
+pembanding.
+
+### Fase D — Analisis & arsip
+
+1. Deskriptif mean ± SD per sel (metode × skenario).
+2. CI 95 %: bootstrap 10.000× untuk RMSE/latency; Wilson untuk success rate
+   (n = 10 per sel).
+3. Shapiro–Wilk; bila tidak normal → Mann–Whitney U (AI vs baseline) dan
+   Wilcoxon antar skenario; laporkan effect size (rank-biserial/Cliff's delta).
+4. Grafik: boxplot RMSE per skenario, kurva `cx` vs `t` satu trial, bar latency
+   320 vs 640, success rate + CI.
+5. Arsip: `tar czf uas_data_$(date +%F).tgz data/uji`.
+
+### Rekap jumlah data & waktu
+
+| Fase | Hasil | Perkiraan waktu |
+|---|---|---|
+| A | ±450 frame berlabel → 50 baris baseline + 50 baris AI | ±4 jam |
+| B | 50 CSV `--log` + 50 baris `hasil_trial.csv` | ±2 jam |
+| C | 2 set pengukuran (320 & 640) | ±20 menit |
+| D | tabel + grafik + arsip | ±1 jam |
 
 ## Lampiran
 
