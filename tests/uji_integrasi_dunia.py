@@ -27,12 +27,14 @@ def bgr(h, s=200, v=150):
 class Dunia:
     """cx 0..1 posisi botol di frame, u = ukuran botol dalam piksel."""
 
-    def __init__(self, h=12, cx=0.80, u=100):
+    def __init__(self, h=12, cx=0.80, u=60):
         self.h, self.cx, self.u = h, cx, u
 
     def frame(self, kiri, kanan):
-        # berbelok menggeser botol ke arah tengah; maju mendekatkan
-        self.cx += (0.5 - self.cx) * 0.25 + (kanan - kiri) * 0.12
+        # berbelok menggeser botol di frame; maju mendekatkan.
+        # (Dulu cx juga ditarik ke tengah tiap frame — itu membuat botol
+        # "merapat sendiri" sehingga robot bisa lulus tanpa pernah berbelok.)
+        self.cx += (kanan - kiri) * 0.12
         self.cx = float(np.clip(self.cx, 0.05, 0.95))
         if (kiri + kanan) > 0:
             self.u = min(420.0, self.u + 6.0 * (kiri + kanan))
@@ -130,9 +132,14 @@ def jalankan(label, cx_awal, hue=12, ultrasonik=False):
     return not masalah
 
 
-ok = True
-ok &= jalankan("teh", 0.80)     # botol di kanan
-ok &= jalankan("fanta", 0.15, hue=55)   # botol hijau di kiri
-ok &= jalankan("teh", 0.80, ultrasonik=True)
-ok &= jalankan("fanta", 0.15, hue=55, ultrasonik=True)
-sys.exit(0 if ok else 1)
+def main():
+    ok = True
+    ok &= jalankan("teh", 0.80)     # botol di kanan
+    ok &= jalankan("fanta", 0.15, hue=55)   # botol hijau di kiri
+    ok &= jalankan("teh", 0.80, ultrasonik=True)
+    ok &= jalankan("fanta", 0.15, hue=55, ultrasonik=True)
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

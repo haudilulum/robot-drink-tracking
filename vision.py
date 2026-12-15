@@ -275,16 +275,20 @@ class AsyncDetector:
 
 
 class AlurDetector:
-    """Geser kotak deteksi antar-inferensi dengan optical flow (Lucas-Kanade).
+    """Geser SEMUA kotak deteksi antar-inferensi dengan optical flow (Lucas-Kanade).
 
     Satu deteksi YOLO di Pi 3B+ butuh ratusan ms, jadi kotak yang dibiarkan diam
-    akan tertinggal dari botol begitu robot berbelok. Optical flow hanya ~5 ms/frame, sehingga
-    kotak tetap menempel di botol pada setiap frame kamera; YOLO dipakai untuk
+    akan tertinggal dari botol begitu robot berbelok. Optical flow hanya ~5 ms/frame,
+    sehingga kotak tetap menempel pada setiap frame kamera; YOLO dipakai untuk
     mengunci ulang posisi + label, bukan untuk setiap frame.
 
-    Bila titik fitur habis (botol tertutup, frame buram), kotak dilepas dan
-    detektor mengembalikan daftar kosong — state machine akan menanganinya
-    sebagai target hilang, bukan mengejar posisi palsu.
+    Semua kotak dilacak, bukan hanya yang pertama: pada frame dengan dua botol
+    (teh dan fanta) kotak kelas lain tidak boleh hilang sampai inferensi
+    berikutnya.
+
+    Bila titik fitur sebuah kotak habis (botol tertutup, frame buram), kotak itu
+    dilepas; bila semua habis, detektor mengembalikan daftar kosong — state
+    machine akan menanganinya sebagai target hilang, bukan mengejar posisi palsu.
     """
 
     def __init__(self, dalam, aktif=True, titik_maks=40):
@@ -292,8 +296,7 @@ class AlurDetector:
         self.aktif = bool(aktif) and ADA_CV
         self.titik_maks = titik_maks
         self._abu = None
-        self._titik = None
-        self._kotak = None
+        self._kotak = []          # [[Deteksi, titik], ...]
         self._masuk = None
 
     @property
@@ -313,42 +316,47 @@ class AlurDetector:
         abu = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         if masuk and masuk != self._masuk:                 # deteksi baru: kunci ulang
             self._masuk = masuk
-            self._kotak = masuk[0]
-            self._titik = self._benih(abu, self._kotak)
+            self._kotak = []
+            for d in masuk:
+                titik = self._benih(abu, d)
+                if titik is not None:
+                    self._kotak.append([d, titik])
             self._abu = abu
             return masuk
         self._masuk = masuk
-        if self._kotak is None or self._abu is None or self._titik is None:
+        if not self._kotak or self._abu is None:
             self._abu = abu
             return masuk
-        baru, status, _ = cv2.calcOpticalFlowPyrLK(
-            self._abu, abu, self._titik, None, winSize=(15, 15), maxLevel=2)
-        self._abu = abu
-        if baru is None or status is None:
-            self._lepas()
-            return []
-        baik = status.reshape(-1) == 1
-        if int(baik.sum()) < 4:
-            self._lepas()
-            return []
-        geser = (baru[baik] - self._titik[baik]).reshape(-1, 2)
-        dx, dy = float(np.median(geser[:, 0])), float(np.median(geser[:, 1]))
+
         tinggi, lebar = abu.shape[:2]
-        k = self._kotak
-        self._kotak = Deteksi(k.label,
-                              C.clamp(k.cx + dx / lebar, 0, 1),
-                              C.clamp(k.cy + dy / tinggi, 0, 1),
-                              k.w, k.h, k.conf)
-        self._titik = baru[baik].reshape(-1, 1, 2).astype("float32")
-        if len(self._titik) < 8:                           # fitur menipis: isi ulang
-            tambahan = self._benih(abu, self._kotak)
-            if tambahan is not None:
-                self._titik = tambahan
-        return [self._kotak]
+        dilacak = []
+        for d, titik in self._kotak:
+            baru, status, _ = cv2.calcOpticalFlowPyrLK(
+                self._abu, abu, titik, None, winSize=(15, 15), maxLevel=2)
+            if baru is None or status is None:
+                continue
+            baik = status.reshape(-1) == 1
+            if int(baik.sum()) < 4:
+                continue
+            geser = (baru[baik] - titik[baik]).reshape(-1, 2)
+            dx, dy = float(np.median(geser[:, 0])), float(np.median(geser[:, 1]))
+            kotak = Deteksi(d.label,
+                            C.clamp(d.cx + dx / lebar, 0, 1),
+                            C.clamp(d.cy + dy / tinggi, 0, 1),
+                            d.w, d.h, d.conf)
+            sisa = baru[baik].reshape(-1, 1, 2).astype("float32")
+            if len(sisa) < 8:                              # fitur menipis: isi ulang
+                tambahan = self._benih(abu, kotak)
+                if tambahan is not None:
+                    sisa = tambahan
+            dilacak.append([kotak, sisa])
+
+        self._abu = abu
+        self._kotak = dilacak
+        return [d for d, _ in dilacak]
 
     def _lepas(self):
-        self._kotak = None
-        self._titik = None
+        self._kotak = []
 
     def _benih(self, abu, d):
         tinggi, lebar = abu.shape[:2]

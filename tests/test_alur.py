@@ -42,6 +42,18 @@ class DetSekali:
         pass
 
 
+def kanvas_dua(geser_x=0, geser_y=0, lebar=320, tinggi=240):
+    """Dua objek bertekstur: teh di tengah, fanta di kiri."""
+    img = np.full((tinggi, lebar, 3), 40, np.uint8)
+    rng = np.random.RandomState(7)
+    for x0, y0, w, h in ((100, 90, 60, 60), (20, 90, 40, 60)):
+        patch = rng.randint(60, 200, (h, w, 3)).astype(np.uint8)
+        cv2.rectangle(img, (x0 + geser_x, y0 + geser_y),
+                      (x0 + w + geser_x, y0 + h + geser_y), (200, 200, 200), -1)
+        img[y0 + geser_y:y0 + h + geser_y, x0 + geser_x:x0 + w + geser_x] = patch
+    return img
+
+
 class TesAlur(unittest.TestCase):
     def setUp(self):
         self.det_masuk = [vision.Deteksi("teh", 130 / 320, 120 / 240, 60 / 320, 60 / 240, 0.9)]
@@ -74,6 +86,18 @@ class TesAlur(unittest.TestCase):
         hasil = alur.detect(kanvas(0, 0))
         self.assertEqual(hasil[0].label, "fanta")
         self.assertAlmostEqual(hasil[0].cx, 0.80)
+        alur.close()
+
+    def test_dua_kotak_dilacak_bersamaan(self):
+        """Dua botol dalam satu frame: keduanya harus tetap terlihat."""
+        dua = [vision.Deteksi("teh", 130 / 320, 120 / 240, 60 / 320, 60 / 240, 0.9),
+               vision.Deteksi("fanta", 40 / 320, 120 / 240, 40 / 320, 60 / 240, 0.8)]
+        alur = vision.AlurDetector(DetSekali(dua), aktif=True)
+        alur.detect(kanvas_dua(0, 0))
+        hasil = alur.detect(kanvas_dua(10, 6))
+        self.assertEqual({d.label for d in hasil}, {"teh", "fanta"},
+                         "kotak kedua tidak boleh hilang antar-inferensi")
+        self.assertIsNotNone(vision.pilih_target(hasil, "fanta"))
         alur.close()
 
     def test_alur_bisa_dimatikan(self):

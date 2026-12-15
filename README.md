@@ -14,12 +14,12 @@ diminta, mendekatinya, lalu berhenti di depannya.
   2× MX1508, 4 motor DC gearbox, HC-SR04.
 
 ```
-IDLE ──PB1/PB2──▶ CARI (diam 2 s → putar 30° → diam 1,5 s + periksa, ulangi) ──target stabil──▶ DEKATI
+IDLE ──PB1/PB2──▶ CARI (diam 2 s → putar 30° → diam 3 s + periksa, ulangi) ──target stabil──▶ DEKATI
 DEKATI ──ultrasonik ≤ 20 cm (botol di tengah)──▶ SAMPAI (stop) ──▶ IDLE
 DEKATI ──tanpa pantulan, kotak ≥ W_BERHENTI──▶ SAMPAI (stop) ──▶ IDLE
 DEKATI ──ultrasonik ≤ 20 cm tapi botol di samping──▶ GAGAL (rintangan)
 DEKATI ──target hilang > 1 s──▶ CARI
-CARI   ──45 s tanpa target──▶ GAGAL ──▶ IDLE
+CARI   ──60 s tanpa target──▶ GAGAL ──▶ IDLE
 DEKATI ──30 s tak pernah sampai──▶ GAGAL ──▶ IDLE
 tombol yang sama ditekan lagi saat bergerak ──▶ berhenti seketika
 tombol lain ditekan saat bergerak ──▶ ganti target, mulai cari lagi
@@ -361,15 +361,21 @@ cari, hitung berapa detik robot berputar sampai 360° (12 langkah × 30°), lalu
 `DERAJAT_PER_DETIK = 360 / detik`. Menyapu lebih cepat dari ±45°/s membuat botol
 terlewat di antara dua deteksi yang berjarak ±1 s.
 
-**c2. `JEDA_AWAL_S` (2,0) dan `JEDA_PERIKSA_S` (1,5)** — lama robot berdiri diam:
+**c2. `JEDA_AWAL_S` (2,0) dan `JEDA_PERIKSA_S` (3,0)** — lama robot berdiri diam:
 2 detik pertama setelah tombol ditekan (biar kamera melihat lurus ke depan dulu),
-lalu 1,5 detik di setiap posisi berhenti. `JEDA_PERIKSA_S` harus **lebih lama dari
-satu siklus deteksi** di Pi — lihat selisih waktu antar baris `[DEKATI]` di log
-`--debug` atau `journalctl`. Kalau deteksi baru muncul 2 s sekali, pakai 2,2.
-Kalau robot berputar lagi sebelum sempat "melihat", naikkan angka ini.
+lalu 3 detik di setiap posisi berhenti. `JEDA_PERIKSA_S` harus **lebih lama dari
+satu siklus deteksi + waktu frame tajam setelah gerak** — frame pertama sesudah
+berputar masih blur. Ukur dari selisih waktu antar baris log `--debug`/
+`journalctl`; kalau deteksi baru muncul 2,5 s sekali, naikkan ke 3,5–5.
+Konsekuensinya satu putaran 12 × (0,5 + 3,0) ≈ 42 s, jadi `TIMEOUT_CARI_S` 60 s.
 
-**d. `KP_BELOK` (0,85)** — koreksi belok. Terlalu besar: robot mengayun
-kiri-kanan. Terlalu kecil: botol keluar frame sebelum sempat dikoreksi.
+**d. `KP_BELOK` (0,55) dan `BELOK_MAKS_DERAJAT` (10°)** — koreksi arah model
+**pulsa** (`PULSA_BELOK=True`): satu deteksi baru = satu pulsa belok, sudutnya
+dibatasi `BELOK_MAKS_DERAJAT` dan lamanya dihitung dari laju putar
+(`DERAJAT_PER_DETIK`), jadi robot tidak mengulang perintah belok yang sama
+selama menunggu deteksi berikutnya (0,5–1,2 s). `CX_TOLERANSI` 0,10 = pita
+tengah frame. Set `PULSA_BELOK=False` untuk kembali ke kendali P kontinu lama
+(`KOREKSI_MAKS` 0,45) — hanya untuk pembanding.
 
 Setelah angka-angka ini benar, robot sudah memenuhi konsep: tekan tombol,
 menyapu mencari, mendekat, berhenti.
@@ -552,7 +558,7 @@ python3 main.py --log data/uji/S1-01.csv --seconds 60
 
 1. Tekan PB1 (teh) atau PB2 (fanta) sesuai skenario.
 2. Robot diam 2 detik (jeda awal `JEDA_AWAL_S`), lalu menyapu; tiap posisi
-   berhenti 1,5 detik (`JEDA_PERIKSA_S`) memberi waktu deteksi.
+   berhenti 3 detik (`JEDA_PERIKSA_S`) memberi waktu deteksi.
 3. Tunggu sampai state `SAMPAI` (berhenti sendiri) atau maksimum 60 detik.
 4. Ctrl-C, pastikan CSV tersimpan.
 
@@ -678,7 +684,7 @@ menabrak.
 | `scripts/hitung_deteksi.py` | precision/recall/F1 per sesi dan per blok |
 | `scripts/hitung_trial.py` | RMSE `cx`, waktu, success rate dari CSV trial |
 | `PROSEDUR_PENGUJIAN.md` | langkah pengambilan data sesuai ketentuan UAS |
-| `tests/` | 73 unit test + `uji_integrasi_dunia.py` (loop tertutup sintetis) |
+| `tests/` | 74 unit test + `uji_integrasi_dunia.py` (loop tertutup) + `sim_perilaku.py` (simulasi latensi deteksi) |
 
 Tes dijalankan setelah mengubah kode:
 
@@ -706,7 +712,7 @@ Tes dijalankan setelah mengubah kode:
 - **Robot berhenti-maju berulang** — deteksi sering putus; naikkan `GRACE_HILANG_S`
   atau turunkan `CONF_MIN`.
 - **Robot berputar terus, botol tidak pernah terdeteksi** — putaran lebih cepat
-  dari deteksi. Naikkan `JEDA_PERIKSA_S` (mis. 2,0–2,5) dan/atau turunkan
+  dari deteksi. Naikkan `JEDA_PERIKSA_S` (mis. 4–5) dan/atau turunkan
   `SPEED_PUTAR` ke 0,30; setelah `SPEED_PUTAR` diubah, ukur ulang
   `DERAJAT_PER_DETIK` (bagian 6c). Kalau tetap kosong, cek `--debug foto/debug`:
   botol terlihat tapi tidak ada kotak → cahaya/label/`CONF_MIN`, bukan kecepatan.

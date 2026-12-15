@@ -46,8 +46,21 @@ PB_LATCHING = False         # tombol yang terpasang: push button biasa (momentar
 # ---------------------------------------------------------------- Motor (duty 0..1)
 SPEED_MAJU = 0.55           # kecepatan dasar saat mendekat
 SPEED_MIN = 0.35            # batas bawah yang masih menggerakkan roda (kalibrasi!)
-KOREKSI_MAKS = 0.45         # batas koreksi belok
-KP_BELOK = 0.85             # P-gain: error tengah frame -> belok
+KOREKSI_MAKS = 0.45         # batas koreksi belok (dipakai hanya bila PULSA_BELOK=False)
+KP_BELOK = 0.55             # P-gain; dipakai sebagai duty pulsa dan kendali lama
+
+# --- Koreksi arah model pulsa (default) --------------------------------
+# Satu deteksi = satu pulsa belok. Deteksi di Pi butuh 0,5-1,2 s; kendali P
+# kontinu 20 Hz mengulang perintah yang sama ~20x per deteksi sehingga robot
+# menyeberang melewati botol lalu berbalik (osilasi). Dengan pulsa, sudut yang
+# ditempuh dibatasi galat arah saat deteksi itu datang.
+PULSA_BELOK = True
+FOV_DEG = 60.0              # sudut pandang horizontal kamera (derajat)
+CX_TOLERANSI = 0.10         # |cx-0.5| di bawah ini = sudah cukup tengah
+BELOK_MAKS_DERAJAT = 10.0   # sudut maksimum satu koreksi (uji sim: 20 too much)
+BELOK_MIN_S = 0.15          # pulsa terpendek agar motor mengalahkan gesekan
+BELOK_MAKS_S = 0.60         # pulsa terpanjang
+SPEED_BELOK = 0.35          # duty saat memutar badan (poros) untuk koreksi
 SPEED_PUTAR = 0.35          # duty saat memutar badan untuk mencari (pelan = tidak blur)
 W_MULAI_PELAN = 0.11        # lebar bbox / lebar frame saat mulai mengurangi gas
 W_BERHENTI = 0.18           # lebar bbox / lebar frame -> anggap sudah sampai
@@ -76,12 +89,14 @@ SUDUT_LANGKAH = 30          # derajat per langkah putar
 DERAJAT_PER_DETIK = 60      # kecepatan putar terukur pada duty 0,35 (ukur ulang di lantai)
 MIN_PUTAR_S = 0.18          # kompensasi deadband motor saat mulai berputar
 JEDA_AWAL_S = 2.0           # setelah tombol ditekan: diam dulu, kamera melihat ke depan
-JEDA_PERIKSA_S = 1.5        # diam di tiap posisi >= satu siklus deteksi (Pi: 0,5-1,2 s/frame)
+JEDA_PERIKSA_S = 3.0        # diam di tiap posisi: frame sesudah gerak masih blur,
+                            # jadi butuh > 1 siklus deteksi (Pi 0,5-1,2 s). Repo sebelah
+                            # terukur: 3,5 s belum cukup, 5,0 s baru cukup; 3,0 = minimum aman.
 LANGKAH_PER_ARAH = 12       # setelah 12 langkah (360 derajat) balik arah putar
 FRAME_STABIL = 3            # butuh N frame berturut-turut sebelum target dipercaya
 
 # ---------------------------------------------------------------- Waktu
-TIMEOUT_CARI_S = 45.0       # menyerah kalau target tak ketemu (satu sapuan ±24 s)
+TIMEOUT_CARI_S = 60.0       # menyerah kalau target tak ketemu (satu putaran 12x3,5 = 42 s)
 TIMEOUT_DEKATI_S = 30.0     # menyerah kalau sudah dekat tapi tak pernah sampai
 GRACE_HILANG_S = 1.0        # toleransi target hilang sesaat saat mendekat
 LOOP_HZ = 20
