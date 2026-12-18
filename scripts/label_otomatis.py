@@ -140,7 +140,7 @@ def main(argv=None):
                     "(DRAF, wajib dikoreksi manual di labelImg)")
     ap.add_argument("--frames", required=True, help="folder frame (.jpg/.png)")
     ap.add_argument("--out", required=True, help="folder label keluaran")
-    ap.add_argument("--model", default=C.YOLO_MODEL_PATH)
+    ap.add_argument("--model", default=str(AKAR / C.YOLO_MODEL_PATH))
     ap.add_argument("--conf", type=float, default=0.25,
                     help="skor minimum kotak ditulis (default %(default)s; "
                          "lebih rendah dari CONF_MIN robot supaya botol samar "

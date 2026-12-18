@@ -14,10 +14,10 @@ Contoh:
     python scripts/ambil_data.py --host 192.168.1.20 --user haudil --log
     python scripts/ambil_data.py --host raspberrypi.local --user pi --juga foto/debug
 
-Hasil:
-    hasil_pi/2026-12-18_1530/data/uji/...      (salinan persis dari Pi)
-    hasil_pi/2026-12-18_1530/ringkasan.txt     (jumlah berkas + sha256)
-    hasil_pi/2026-12-18_1530/journal.txt       (kalau --log)
+Hasil (selalu folder yang sama, berkas lama ditimpa):
+    hasil_pi/data/uji/...           (data/uji dari Pi, awalan 'data/' dibuang)
+    hasil_pi/data/ringkasan.txt     (jumlah berkas + sha256)
+    hasil_pi/data/journal.txt       (kalau --log)
 """
 
 import argparse
@@ -135,8 +135,8 @@ def main(argv=None):
                     help="folder repo di Pi (default %(default)s)")
     ap.add_argument("--juga", nargs="*", default=[], metavar="PATH",
                     help="path tambahan relatif ke repo, mis. foto/debug")
-    ap.add_argument("--keluar", default="hasil_pi",
-                    help="folder induk di laptop (default %(default)s)")
+    ap.add_argument("--keluar", default="hasil_pi/data",
+                    help="folder tujuan di laptop (default %(default)s)")
     ap.add_argument("--log", action="store_true",
                     help="ikut ambil journalctl service robot")
     ap.add_argument("--log-baris", type=int, default=2000)
@@ -144,8 +144,10 @@ def main(argv=None):
     args = ap.parse_args(argv)
     args.paths = DEFAULT_PATHS + list(args.juga)
 
-    tujuan = Path(args.keluar) / f"{dt.datetime.now():%Y-%m-%d_%H%M%S}"
-    tujuan.mkdir(parents=True, exist_ok=False)
+    tujuan = Path(args.keluar)
+    tujuan.mkdir(parents=True, exist_ok=True)
+    for lama in ("ringkasan.txt", "journal.txt"):
+        (tujuan / lama).unlink(missing_ok=True)   # dibuat ulang di bawah
     print(f"== dari  : {args.user}@{args.host}:{args.dir}  ({' '.join(args.paths)})")
     print(f"== ke    : {tujuan}")
 
@@ -160,6 +162,10 @@ def main(argv=None):
     try:
         with tarfile.open(fileobj=proses.stdout, mode="r|gz") as tar:
             for m in tar:
+                if m.name.startswith("data/"):
+                    m.name = m.name[len("data/"):]   # data/uji -> uji
+                if not m.name:
+                    continue
                 if m not in anggota_aman([m], tujuan):
                     continue
                 tar.extract(m, tujuan, set_attrs=False)
@@ -174,10 +180,6 @@ def main(argv=None):
             255: "SSH gagal: cek --host/--user, Pi menyala, dan satu jaringan.",
         }.get(kode, f"ssh keluar dengan kode {kode}.")
         print(f"!! {pesan}")
-        try:
-            tujuan.rmdir()      # hanya terhapus kalau masih kosong
-        except OSError:
-            pass
         return 1
 
     if args.log:

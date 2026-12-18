@@ -521,10 +521,29 @@ for s in S1 S2 S3 S4 S5; do
 done
 ```
 
-> **Interpreter.** Di Pi, OpenCV hanya ada di `.venv`, jadi pakai
-> `.venv/bin/python`. Kalau terlanjur memakai `python3`, skrip `scripts/`
-> otomatis menjalankan ulang dirinya dengan `.venv/bin/python`
-> (`scripts/_interp.py`); kalau `.venv` tidak ada, keluar dengan pesan.
+> **Interpreter.** OpenCV hanya ada di `.venv` repo. Kalau terlanjur memakai
+> `python3` biasa, skrip `scripts/` otomatis menjalankan ulang dirinya dengan
+> `.venv/bin/python` (Windows: `.venv\Scripts\python.exe`) lewat
+> `scripts/_interp.py`. Di laptop yang belum punya `.venv`, skrip membuat
+> `.venv` dan memasang `requirements.txt` sendiri (butuh internet, sekali);
+> di Pi langkah itu dilewati — pasang dengan `bash scripts/install_pi.sh`.
+
+**Mengerjakan langkah ini di laptop** (kalau OpenCV di Pi belum siap): tarik
+dulu frame-nya lalu jalankan skrip yang sama di laptop.
+
+```bash
+# di laptop, dari folder repo
+python3 scripts/ambil_data.py --host raspberrypi.local --user pi
+# frame ada di hasil_pi/data/uji/frame/<sesi>/
+.venv/bin/python scripts/label_otomatis.py \
+  --frames hasil_pi/data/uji/frame/S1 --out hasil_pi/data/uji/label/S1 --pratinjau
+# Windows: .venv\Scripts\python.exe scripts\label_otomatis.py ...
+```
+
+Label hasil koreksi di laptop tetap bisa dipakai untuk evaluasi di laptop juga
+(`hitung_deteksi.py` tidak butuh Pi). Kalau ingin dipakai robot/di Pi, kirim
+balik foldernya ke `~/robot-drink-tracking/data/uji/label/<sesi>/` lewat
+`scp -r` atau `rsync`.
 
 Skrip menulis satu `.txt` per frame (frame tanpa botol = berkas kosong),
 `classes.txt` (0 = fanta, 1 = teh) untuk labelImg, `_pratinjau/` (gambar
@@ -675,12 +694,12 @@ Windows: `py scripts\ambil_data.py --host raspberrypi.local --user pi`.
 Ganti `pi` dengan user yang dibuat di Raspberry Pi Imager; kalau
 `raspberrypi.local` tidak ketemu, pakai IP Pi (`hostname -I` di Pi).
 
-Hasilnya masuk folder bertanggal, jadi pengambilan berikutnya tidak menimpa
-yang lama, dan data di Pi tidak dihapus:
+Hasilnya selalu ke folder yang sama, `hasil_pi/data` — dijalankan ulang
+akan menimpa berkas yang sama (data di Pi tidak dihapus):
 
 ```
-hasil_pi/2026-12-18_153012/
-├── data/uji/...        # salinan persis data/uji dari Pi (CSV --log, video, frame, ...)
+hasil_pi/data/
+├── uji/...             # salinan persis data/uji dari Pi (CSV --log, video, frame, ...)
 ├── journal.txt         # hanya kalau --log
 └── ringkasan.txt       # jumlah berkas, ukuran, sha256 tiap berkas
 ```
@@ -690,7 +709,7 @@ hasil_pi/2026-12-18_153012/
 | `--log` | ikut ambil `journalctl` service robot (log 2000 baris terakhir) |
 | `--juga foto/debug` | ikut ambil folder lain (relatif ke repo di Pi) |
 | `--dir ~/robot-drink-tracking` | lokasi repo di Pi kalau beda |
-| `--keluar hasil_pi` | folder induk di laptop |
+| `--keluar hasil_pi/data` | folder tujuan di laptop |
 | `--port 22`, `-i kunci` | SSH port / kunci khusus |
 
 Pesan galat: `folder ... tidak ada di Pi` → cek `--dir`; `tidak ada data di
