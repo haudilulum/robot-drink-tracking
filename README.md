@@ -628,7 +628,44 @@ pembanding.
    Wilcoxon antar skenario; laporkan effect size (rank-biserial/Cliff's delta).
 4. Grafik: boxplot RMSE per skenario, kurva `cx` vs `t` satu trial, bar latency
    320 vs 640, success rate + CI.
-5. Arsip: `tar czf uas_data_$(date +%F).tgz data/uji`.
+5. Arsip: `tar czf uas_data_$(date +%F).tgz data/uji` (di Pi), atau tarik
+   langsung ke laptop dengan `scripts/ambil_data.py` (lihat di bawah).
+
+### Ambil data dari Pi ke laptop
+
+Jalankan **di laptop** (bukan di Pi), dari folder repo hasil `git clone`. Cukup
+Python 3 + `ssh` (Windows 10/11 sudah punya OpenSSH; tidak perlu rsync/scp):
+
+```bash
+python3 scripts/ambil_data.py --host raspberrypi.local --user pi
+```
+
+Windows: `py scripts\ambil_data.py --host raspberrypi.local --user pi`.
+Ganti `pi` dengan user yang dibuat di Raspberry Pi Imager; kalau
+`raspberrypi.local` tidak ketemu, pakai IP Pi (`hostname -I` di Pi).
+
+Hasilnya masuk folder bertanggal, jadi pengambilan berikutnya tidak menimpa
+yang lama, dan data di Pi tidak dihapus:
+
+```
+hasil_pi/2026-12-18_153012/
+├── data/uji/...        # salinan persis data/uji dari Pi (CSV --log, video, frame, ...)
+├── journal.txt         # hanya kalau --log
+└── ringkasan.txt       # jumlah berkas, ukuran, sha256 tiap berkas
+```
+
+| Opsi | Guna |
+|---|---|
+| `--log` | ikut ambil `journalctl` service robot (log 2000 baris terakhir) |
+| `--juga foto/debug` | ikut ambil folder lain (relatif ke repo di Pi) |
+| `--dir ~/robot-drink-tracking` | lokasi repo di Pi kalau beda |
+| `--keluar hasil_pi` | folder induk di laptop |
+| `--port 22`, `-i kunci` | SSH port / kunci khusus |
+
+Pesan galat: `folder ... tidak ada di Pi` → cek `--dir`; `tidak ada data di
+Pi` → belum ada trial yang direkam ke `data/uji/`; `SSH gagal` → cek host,
+user, dan laptop satu jaringan dengan Pi. Simpan `ringkasan.txt` bersama data
+laporan: sha256 di dalamnya membuktikan berkas tidak berubah sejak diambil.
 
 ### Rekap jumlah data & waktu
 
@@ -695,6 +732,7 @@ menabrak.
 | `scripts/deteksi_yolo.py` | prediksi model ONNX per frame → CSV |
 | `scripts/hitung_deteksi.py` | precision/recall/F1 per sesi dan per blok |
 | `scripts/hitung_trial.py` | RMSE `cx`, waktu, success rate dari CSV trial |
+| `scripts/ambil_data.py` | (di laptop) tarik `data/uji` dari Pi lewat SSH + sha256 |
 | `PROSEDUR_PENGUJIAN.md` | langkah pengambilan data sesuai ketentuan UAS |
 | `tests/` | 74 unit test + `uji_integrasi_dunia.py` (loop tertutup) + `sim_perilaku.py` (simulasi latensi deteksi) |
 

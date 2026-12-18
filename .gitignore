@@ -10,3 +10,6 @@ models/*.onnx
 *.log
 .DS_Store
 data/uji/
+
+# hasil tarikan scripts/ambil_data.py (di laptop)
+hasil_pi/
