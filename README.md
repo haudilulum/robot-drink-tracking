@@ -743,6 +743,13 @@ pembanding.
 
 ### Fase D — Analisis & arsip
 
+Statistik (success rate + CI Wilson, RMSE mean/SD + CI bootstrap 95%, rincian
+penyebab kegagalan, tabel deteksi) — menulis `ringkasan_statistik.md`:
+
+```bash
+.venv/bin/python scripts/statistik.py --dir $D
+```
+
 1. Deskriptif mean ± SD per sel (metode × skenario).
 2. CI 95 %: bootstrap 10.000× untuk RMSE/latency; Wilson untuk success rate
    (n = 10 per sel).
@@ -856,6 +863,7 @@ menabrak.
 | `scripts/diagnosa_baseline.py` | diagnosa baseline: `cov` warna, luas kontur, aspek per kotak GT |
 | `scripts/siapkan_trial.py` | Fase B: `hasil_trial.csv` 50 baris + `urutan_trial.txt` (blok acak, jarak S3 acak) |
 | `scripts/isi_hasil_trial.py` | isi `sukses`/`waktu_s` hasil_trial.csv dari CSV log (draf, verifikasi manual) |
+| `scripts/statistik.py` | ringkasan Fase D: rate+CI Wilson, RMSE+CI bootstrap, penyebab gagal, tabel deteksi |
 | `scripts/lihat_trial.py` | ringkas segmen state satu CSV log (untuk melihat kapan/kenapa berhenti) |
 | `scripts/hitung_trial.py` | RMSE `cx`, waktu, success rate dari CSV trial |
 | `scripts/label_otomatis.py` | draf label YOLO dari model + daftar frame yang perlu diperiksa |
