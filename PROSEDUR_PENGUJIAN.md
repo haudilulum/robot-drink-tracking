@@ -87,6 +87,15 @@ diulang** — jangan mencampur data dari dua konfigurasi.
 
 ## 5. Fase B — trial kendali robot (AI)
 
+Siapkan kerangka 50 trial lebih dulu (urutan blok sesi diacak, jarak awal S3
+dibagi 1/2/3 m secara acak, perintah tiap kode tercetak):
+
+```bash
+cd ~/robot-drink-tracking
+.venv/bin/python scripts/siapkan_trial.py
+cat data/uji/urutan_trial.txt
+```
+
 Untuk setiap skenario, 10 ulangan. Satu trial:
 
 ```bash
@@ -99,8 +108,8 @@ Langkah per trial:
 2. Tekan PB1 (teh) atau PB2 (fanta) sesuai target skenario.
 3. Biarkan robot bekerja maksimum 60 detik atau sampai state `IDLE`.
 4. Hentikan program (Ctrl-C), pastikan `data/uji/S1-01.csv` tersimpan.
-5. Catat hasil pada `data/uji/hasil_trial.csv` (kode trial, skenario, metode,
-   sukses 0/1, waktu selesai, catatan kegagalan).
+5. Catat hasil pada `data/uji/hasil_trial.csv` (kolom trial, skenario, metode,
+   sukses 0/1, waktu_s, jarak_m — sudah diisi untuk S3 —, catatan kegagalan).
 
 Kolom CSV dari `--log`:
 

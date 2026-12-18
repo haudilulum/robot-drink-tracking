@@ -657,6 +657,20 @@ berarti semua kotaknya benar tetapi kelasnya dobel, bukan model buta.
 
 ### Fase B — Trial kendali robot (50 trial AI)
 
+Siapkan dulu kerangka 50 trial: urutan blok sesi diacak (seed tetap), jarak
+awal S3 dibagi 1/2/3 m secara acak-berimbang, dan perintah `main.py` per kode
+trial sudah dituliskan:
+
+```bash
+.venv/bin/python scripts/siapkan_trial.py
+```
+
+Menghasilkan `data/uji/hasil_trial.csv` (50 baris: trial, skenario, metode,
+sukses, waktu_s, jarak_m, catatan — kolom sukses/waktu/catatan diisi manual)
+dan `data/uji/urutan_trial.txt` (urutan blok + perintah siap-salin). Kalau
+`hasil_trial.csv` sudah berisi data, berkas tidak ditimpa; pakai `--timpa`
+untuk mengulang dari nol.
+
 Sebelum tiap trial: lantai datar, lintasan bersih, jarak awal ditandai lakban,
 botol penuh, baterai dicek, robot di titik start menghadap botol.
 
@@ -675,9 +689,10 @@ Satu trial = satu perintah, lalu tekan tombol:
 Catat hasil manual di `data/uji/hasil_trial.csv`:
 
 ```
-trial,skenario,metode,sukses,waktu_s,catatan
-S1-01,S1,ai,1,18.4,berhenti 21 cm
-S1-02,S1,ai,0,60.0,tidak menemukan botol
+trial,skenario,metode,sukses,waktu_s,jarak_m,catatan
+S1-01,S1,ai,1,18.4,,berhenti 21 cm
+S1-02,S1,ai,0,60.0,,tidak menemukan botol
+S3-01,S3,ai,1,15.0,2,jarak awal 2 m
 ```
 
 `sukses` = 1 bila berhenti ≤ 25 cm dari botol yang benar tanpa menabrak.
@@ -830,6 +845,7 @@ menabrak.
 | `scripts/deteksi_yolo.py` | prediksi model ONNX per frame → CSV |
 | `scripts/hitung_deteksi.py` | precision/recall/F1 per sesi dan per blok |
 | `scripts/diagnosa_baseline.py` | diagnosa baseline: `cov` warna, luas kontur, aspek per kotak GT |
+| `scripts/siapkan_trial.py` | Fase B: `hasil_trial.csv` 50 baris + `urutan_trial.txt` (blok acak, jarak S3 acak) |
 | `scripts/hitung_trial.py` | RMSE `cx`, waktu, success rate dari CSV trial |
 | `scripts/label_otomatis.py` | draf label YOLO dari model + daftar frame yang perlu diperiksa |
 | `scripts/cek_label.py` | validasi label hasil koreksi: format, kelas, koordinat, kotak dobel |
