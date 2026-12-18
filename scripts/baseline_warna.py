@@ -55,6 +55,40 @@ def baca_label_yolo(path, lebar, tinggi):
     return kotak
 
 
+def rentang_hue(h, lebar_maks=40, massa=0.85):
+    """Rentang hue dari histogram (melingkar): puncak + pelebaran sampai `massa`.
+
+    Persentil 5-95 biasa gagal kalau hue botol dekat 0/179 (merah-oranye): kedua
+    ujungnya ikut terambil sehingga rentangnya jadi 0..176 = semua warna.
+    Di sini dicari puncak histograms, lalu dilebarkan dua arah (melingkar)
+    sampai menampung `massa` piksel, dibatasi `lebar_maks` derajat.
+    Kembalikan [(lo, hi)] atau dua rentang kalau melintasi 179 -> 0.
+    """
+    hist = np.bincount(h, minlength=180).astype(float)
+    if hist.sum() == 0:
+        return None
+    inti = np.array([1.0, 2.0, 3.0, 4.0, 3.0, 2.0, 1.0])
+    inti /= inti.sum()
+    halus = np.convolve(np.concatenate([hist[-3:], hist, hist[:3]]),
+                        inti, mode="same")[3:-3]
+    puncak = int(np.argmax(halus))
+    total = float(hist.sum())
+    urut = sorted(range(180),
+                  key=lambda i: min((i - puncak) % 180, (puncak - i) % 180))
+    kum, ambil = 0.0, []
+    for i in urut:
+        ambil.append(i)
+        kum += hist[i]
+        if kum >= massa * total:
+            break
+    span = max(min((i - puncak) % 180, (puncak - i) % 180) for i in ambil)
+    span = int(min(max(span, 6), lebar_maks // 2))
+    lo, hi = (puncak - span) % 180, (puncak + span) % 180
+    if lo <= hi:
+        return [(lo, hi)]
+    return [(0, hi), (lo, 179)]
+
+
 def kalibrasi(frames, label_dir, out, batas):
     """Ambil rentang HSV dari piksel di dalam kotak anotasi (sesi latih saja)."""
     contoh = {nama: {"h": [], "s": [], "v": []} for nama in C.YOLO_KELAS}
@@ -82,12 +116,17 @@ def kalibrasi(frames, label_dir, out, batas):
         h = np.concatenate(kanal["h"])
         s = np.concatenate(kanal["s"])
         v = np.concatenate(kanal["v"])
-        lo = [int(np.percentile(h, 5)), max(40, int(np.percentile(s, 5))),
-              max(30, int(np.percentile(v, 5)))]
-        hi = [int(np.percentile(h, 95)), 255, 255]
-        if hi[0] - lo[0] < 5:          # hue hampir seragam: beri toleransi
-            lo[0], hi[0] = max(0, lo[0] - 5), min(179, hi[0] + 5)
-        hasil[nama] = [[lo, hi]]
+        # Buang piksel putih/abu (label, kilau): hanya piksel bulat berwarna yang
+        # mewakili warna botol. Kalau terlalu sedikit, pakai semua.
+        bulat = (s >= 60) & (v >= 50)
+        if int(bulat.sum()) >= 200:
+            h, s, v = h[bulat], s[bulat], v[bulat]
+        rentang = rentang_hue(h) or [(0, 179)]
+        s_lo = max(40, int(np.percentile(s, 5)))
+        v_lo = max(30, int(np.percentile(v, 5)))
+        hasil[nama] = [[[lo, s_lo, v_lo], [hi, 255, 255]] for lo, hi in rentang]
+        print(f"  {nama}: hue " + ", ".join(f"{lo}-{hi}" for lo, hi in rentang)
+              + f" | S>={s_lo} V>={v_lo} ({len(h)} piksel)")
 
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     Path(out).write_text(json.dumps(hasil, indent=1), encoding="utf-8")
