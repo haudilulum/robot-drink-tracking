@@ -36,6 +36,8 @@ class DetUji:
         self.daftar = list(daftar)
         self.target = None
         self.read_count = 0
+        self.generasi = 0
+        self.naik_generasi = True
 
     def set_target(self, target):
         self.target = target
@@ -45,6 +47,8 @@ class DetUji:
         return object()
 
     def detect(self, _frame):
+        if self.naik_generasi:
+            self.generasi += 1      # tiap panggilan = deteksi baru
         return list(self.daftar)
 
     def close(self):
@@ -374,6 +378,7 @@ class TesTargetStatis(unittest.TestCase):
     def test_hilang_sesaat_tetap_maju(self):
         det = DetUji([kotak(w=W_TENGAH)])
         r, hw, jam = robot_uji(det)
+        hw.jarak = 120.0          # sensor masih melihat jauh -> aman lanjut
         hw.tekan("teh")
         jalankan(r, jam, 1 + C.FRAME_STABIL + 2)      # masuk DEKATI lalu menggas
         self.assertEqual(r.state, "DEKATI")
@@ -386,6 +391,21 @@ class TesTargetStatis(unittest.TestCase):
         self.assertEqual(hw.drive_terakhir, sebelum,
                          "perintah terakhir harus dilanjutkan, bukan stop")
 
+    def test_hilang_sesaat_tanpa_sensor_tidak_maju(self):
+        """Kamera buta DAN sensor buta saat dekat: tahan, jangan maju buta."""
+        det = DetUji([kotak(w=W_TENGAH)])
+        r, hw, jam = robot_uji(det)
+        hw.jarak = None
+        hw.tekan("teh")
+        jalankan(r, jam, 1 + C.FRAME_STABIL + 2)
+        self.assertEqual(r.state, "DEKATI")
+
+        det.daftar = []
+        r.step(None)
+        self.assertEqual(r.state, "DEKATI")
+        self.assertEqual(hw.drive_terakhir, (0.0, 0.0),
+                         "tanpa deteksi dan tanpa pantulan, robot harus tahan")
+
     def test_setelah_grace_baru_cari_ulang(self):
         det = DetUji([kotak(w=W_TENGAH)])
         r, hw, jam = robot_uji(det)
@@ -397,12 +417,50 @@ class TesTargetStatis(unittest.TestCase):
         self.assertEqual(r.state, "CARI")
 
 
+class TesPusatkanDekat(unittest.TestCase):
+    """Saat dekat, robot memusatkan botol dulu (putar di tempat) sebelum maju."""
+
+    def _masuk(self, cx, jarak, w=None):
+        det = DetUji([kotak(cx=cx, w=W_TENGAH if w is None else w)])
+        r, hw, jam = robot_uji(det)
+        hw.jarak = jarak
+        hw.tekan("teh")
+        jalankan(r, jam, 1 + C.FRAME_STABIL + 1)
+        return r, hw, jam, det
+
+    def test_dekat_miring_berputar_di_tempat(self):
+        r, hw, jam, det = self._masuk(cx=0.75, jarak=30.0)
+        self.assertEqual(r.state, "DEKATI")
+        kiri, kanan = hw.drive_terakhir
+        self.assertGreater(kiri, 0)
+        self.assertLess(kanan, 0, "target di kanan: poros kanan mundur")
+
+    def test_pulsa_habis_tapi_masih_miring_diam(self):
+        r, hw, jam, det = self._masuk(cx=0.75, jarak=30.0)
+        det.naik_generasi = False          # tidak ada deteksi baru lagi
+        jalankan(r, jam, int(C.BELOK_MAKS_S / 0.05) + 2)
+        self.assertEqual(r.state, "DEKATI")
+        self.assertEqual(hw.drive_terakhir, (0.0, 0.0),
+                         "pulsa habis, botol belum tengah -> tunggu deteksi")
+
+    def test_jarak_jauh_tetap_maju_sambil_membelok(self):
+        r, hw, jam, det = self._masuk(cx=0.75, jarak=150.0, w=W_JAUH)
+        kiri, kanan = hw.drive_terakhir
+        self.assertGreater(kiri, 0)
+        self.assertGreater(kanan, 0, "masih jauh: maju sambil membelok")
+
+
 class DetUjiBasi(DetUji):
     """Meniru detektor async: hasil sama terus, generasi tidak naik."""
 
-    generasi = 7
+    def __init__(self, daftar=()):
+        super().__init__(daftar)
+        self.generasi = 7
+        self.naik_generasi = False   # basi sampai tes menaikkannya sendiri
 
     def detect(self, _frame):
+        if self.naik_generasi:
+            self.generasi += 1      # tiap panggilan = deteksi baru
         return list(self.daftar)
 
 

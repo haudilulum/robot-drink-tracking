@@ -61,6 +61,10 @@ BELOK_MAKS_DERAJAT = 10.0   # sudut maksimum satu koreksi (uji sim: 20 too much)
 BELOK_MIN_S = 0.15          # pulsa terpendek agar motor mengalahkan gesekan
 BELOK_MAKS_S = 0.60         # pulsa terpanjang
 SPEED_BELOK = 0.35          # duty saat memutar badan (poros) untuk koreksi
+PUSATKAN_DEKAT = True       # <= JARAK_MULAI_PELAN_CM / dekat: putar di tempat dulu
+                            # sampai |cx-0,5| <= CX_TOLERANSI, baru maju lagi.
+                            # Tanpa ini robot maju miring: botol di samping ->
+                            # berkas ultrasonik tidak mengenainya -> menabrak.
 SPEED_PUTAR = 0.35          # duty saat memutar badan untuk mencari (pelan = tidak blur)
 W_MULAI_PELAN = 0.11        # lebar bbox / lebar frame saat mulai mengurangi gas
 W_BERHENTI = 0.18           # lebar bbox / lebar frame -> anggap sudah sampai

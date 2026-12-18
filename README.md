@@ -377,6 +377,18 @@ selama menunggu deteksi berikutnya (0,5–1,2 s). `CX_TOLERANSI` 0,10 = pita
 tengah frame. Set `PULSA_BELOK=False` untuk kembali ke kendali P kontinu lama
 (`KOREKSI_MAKS` 0,45) — hanya untuk pembanding.
 
+**e. `PUSATKAN_DEKAT = True` — pusatkan dulu sebelum maju (khusus dekat).**
+Begitu botol sudah dekat (`<= JARAK_MULAI_PELAN_CM` atau `w >= W_MULAI_PELAN`)
+dan posisinya masih di luar pita tengah, robot **berputar di tempat** (poros,
+kiri maju-kanan mundur) sampai botol masuk `CX_TOLERANSI`, baru maju lagi.
+Alasannya: berkas ultrasonik HC-SR04 sempit — kalau botol menyamping, pantulan
+tidak kembali, jadi robot tidak tahu sedang dekat; dulu robot tetap maju miring
+dan menabrak. Periode pulsa habis tapi botol belum tengah = robot diam menunggu
+deteksi berikutnya, bukan maju.
+Saat kamera kehilangan botol **dan** sensor tidak memberi pantulan, robot juga
+tahan (tidak meneruskan perintah maju terakhir). Perintah terakhir hanya
+diteruskan kalau sensor masih melaporkan > `JARAK_MULAI_PELAN_CM`.
+
 Setelah angka-angka ini benar, robot sudah memenuhi konsep: tekan tombol,
 menyapu mencari, mendekat, berhenti.
 

@@ -232,10 +232,17 @@ class Robot:
                 self.log(f"botol hilang dari kamera, ultrasonik {jarak:.0f} cm -> sampai")
                 self.sampai()
                 return
-            # Botol tidak bergerak: deteksi yang putus sesaat (osilasi kamera,
-            # bayangan, satu frame buram) bukan alasan berhenti. Lanjutkan
-            # perintah terakhir supaya robot tidak berhenti-maju berulang.
-            self._gerak(*self.perintah_ingat)
+            # Deteksi putus sesaat bukan alasan berhenti — tapi juga bukan
+            # alasan maju buta. Kalau kamera tidak melihat botol DAN sensor
+            # tidak memantul, robot sedang dekat tanpa satu pun yang tahu
+            # posisinya: tahan, jangan teruskan perintah terakhir (dulu robot
+            # menabrak karena buta di kedua kanal). Saat masih jauh (sensor
+            # > JARAK_MULAI_PELAN_CM) perintah terakhir boleh diteruskan.
+            if jarak is None or jarak <= C.JARAK_MULAI_PELAN_CM:
+                self._diam()
+                self.pulsa = None
+            else:
+                self._gerak(*self.perintah_ingat)
             if t - self.t_lihat > C.GRACE_HILANG_S:
                 self.log("target hilang -> cari ulang")
                 self.ke("CARI")
@@ -304,6 +311,14 @@ class Robot:
         # diulang, jadi sudut yang ditempuh tidak melebihi galat arah saat
         # deteksi itu datang.
         error = d.cx - 0.5                    # >0 berarti target di kanan
+        # Sudah dekat? Jangan maju lagi kalau botol belum di tengah: di jarak
+        # ini sinar ultrasonik (berkas sempit) tidak lagi mengenai botol yang
+        # menyamping, dan kamera bisa kehilangan botol karena terlalu dekat.
+        # Robot berputar di tempat dulu sampai botol masuk pita tengah.
+        dekat = ((jarak is not None and jarak <= C.JARAK_MULAI_PELAN_CM) or
+                 lebar >= C.W_MULAI_PELAN)
+        putar_tempat = bool(C.PUSATKAN_DEKAT and dekat and
+                            abs(error) > C.CX_TOLERANSI)
         belok = 0.0
         if C.PULSA_BELOK:
             generasi = getattr(self.det, "generasi", None)
@@ -315,9 +330,13 @@ class Robot:
                     sudut = min(abs(error) * C.FOV_DEG,
                                 C.BELOK_MAKS_DERAJAT)
                     # laju putar sebanding duty belok; acuan: SPEED_PUTAR
-                    # menghasilkan DERAJAT_PER_DETIK
-                    laju = (C.DERAJAT_PER_DETIK *
-                            max(abs(belok), C.SPEED_MIN) / C.SPEED_PUTAR)
+                    # menghasilkan DERAJAT_PER_DETIK. Saat berputar di tempat
+                    # seluruh duty pergi ke putaran, jadi laju = DERAJAT_PER_DETIK.
+                    if putar_tempat:
+                        laju = C.DERAJAT_PER_DETIK
+                    else:
+                        laju = (C.DERAJAT_PER_DETIK *
+                                max(abs(belok), C.SPEED_MIN) / C.SPEED_PUTAR)
                     lama = C.clamp(sudut / max(laju, 1e-6),
                                    C.BELOK_MIN_S, C.BELOK_MAKS_S)
                     self.pulsa = (t + lama, belok)
@@ -329,13 +348,20 @@ class Robot:
                     self.pulsa = None
                     belok = 0.0
 
-        if C.PULSA_BELOK:
+        if C.PULSA_BELOK and putar_tempat:
+            # poros: kiri maju, kanan mundur (atau sebaliknya), tanpa maju
+            if belok != 0.0:
+                arah = 1.0 if belok > 0 else -1.0
+                kiri = arah * C.SPEED_BELOK
+                kanan = -arah * C.SPEED_BELOK
+            else:
+                kiri = kanan = 0.0
+        elif C.PULSA_BELOK:
             kiri, kanan = self._duty(dasar + belok), self._duty(dasar - belok)
         else:                                  # kendali P kontinu (lama)
             belok = C.clamp(C.KP_BELOK * error, -C.KOREKSI_MAKS, C.KOREKSI_MAKS)
             kiri, kanan = self._duty(dasar + belok), self._duty(dasar - belok)
         self.perintah_ingat = (kiri, kanan)   # target statis: dipakai saat deteksi putus
-        self._gerak(kiri, kanan)
         self._gerak(kiri, kanan)
 
 
