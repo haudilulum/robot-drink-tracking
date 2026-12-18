@@ -52,7 +52,8 @@ def periksa(folder_frame, folder_label):
     if not label.is_dir():
         return [f"folder label tidak ada: {label}"], [], stat
 
-    txt = {p.stem: p for p in label.glob("*.txt")}
+    # classes.txt ditulis label_otomatis untuk labelImg, bukan label frame.
+    txt = {p.stem: p for p in label.glob("*.txt") if p.name != "classes.txt"}
     for stem in frames:
         if stem not in txt:
             stat["tanpa_txt"] += 1

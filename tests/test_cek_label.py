@@ -90,6 +90,12 @@ class TesCekLabel(unittest.TestCase):
         self.assertTrue(any("tanpa frame" in p for p in peringatan))
         self.assertEqual(stat["tanpa_txt"], 4)
 
+    def test_classes_txt_bukan_label_nyasar(self):
+        self.tulis("classes.txt", "fanta\nteh\n")
+        galat, peringatan, _ = K.periksa(self.frame, self.label)
+        self.assertEqual(galat, [])
+        self.assertFalse(any("classes.txt" in p for p in peringatan))
+
     def test_folder_label_tidak_ada(self):
         galat, _, _ = K.periksa(self.frame, self.tmp / "tidak")
         self.assertTrue(galat)
