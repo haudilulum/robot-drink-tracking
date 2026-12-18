@@ -565,6 +565,16 @@ bawah `CONF_MIN` robot agar botol samar tetap muncul untuk dinilai),
 > `data/uji/label/<sesi>`, pilih format **YOLO**, lalu periksa setiap frame:
 > tambah botol yang terlewat, hapus kotak salah, rapatkan kotak, perbaiki kelas.
 
+**A3b. Cek label sebelum lanjut** (format, kelas, koordinat, kotak dobel):
+
+```bash
+.venv/bin/python scripts/cek_label.py
+```
+
+Ringkasan per sesi + TOTAL; ada `GALAT` berarti keluar kode 1 — perbaiki dulu.
+Peringatan (kotak kecil, kotak keluar frame, kotak dobel, frame tanpa `.txt`)
+boleh dianggap wajar asal sudah dilihat.
+
 Aturan anotasi:
 
 - kelas **0 = fanta**, **1 = teh** (harus sama dengan `YOLO_KELAS` di config);
@@ -787,6 +797,7 @@ menabrak.
 | `scripts/hitung_deteksi.py` | precision/recall/F1 per sesi dan per blok |
 | `scripts/hitung_trial.py` | RMSE `cx`, waktu, success rate dari CSV trial |
 | `scripts/label_otomatis.py` | draf label YOLO dari model + daftar frame yang perlu diperiksa |
+| `scripts/cek_label.py` | validasi label hasil koreksi: format, kelas, koordinat, kotak dobel |
 | `scripts/ambil_data.py` | (di laptop) tarik `data/uji` dari Pi lewat SSH + sha256 |
 | `PROSEDUR_PENGUJIAN.md` | langkah pengambilan data sesuai ketentuan UAS |
 | `tests/` | 74 unit test + `uji_integrasi_dunia.py` (loop tertutup) + `sim_perilaku.py` (simulasi latensi deteksi) |
