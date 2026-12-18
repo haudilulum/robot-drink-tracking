@@ -622,7 +622,9 @@ done
 ```
 
 **A7. Hitung metrik** (IoU ≥ 0,5; `--blok 10` → 10 baris trial per sesi =
-50 baris baseline):
+50 baris baseline). Tulis nama skripnya **eksplisit** (`hitung_deteksi.py`),
+jangan `hitung_*.py`: wildcard itu ikut mengambil `hitung_trial.py` sehingga
+muncul `error: unrecognized arguments: scripts/hitung_trial.py`:
 
 ```bash
 for s in S1 S2 S3 S4 S5; do
