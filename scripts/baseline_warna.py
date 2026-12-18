@@ -90,17 +90,29 @@ def rentang_hue(h, lebar_maks=40, massa=0.85):
 
 
 def kalibrasi(frames, label_dir, out, batas):
-    """Ambil rentang HSV dari piksel di dalam kotak anotasi (sesi latih saja)."""
+    """Ambil rentang HSV dari piksel di dalam kotak anotasi (sesi latih saja).
+
+    `frames`/`label_dir` boleh satu folder atau daftar folder (mis. S1 dan S2
+    sekaligus, keduanya sesi latih); tiap folder memasang labelnya sendiri.
+    """
+    if isinstance(frames, (str, Path)):
+        pasangan = [(Path(frames), Path(label_dir))]
+    else:
+        pasangan = list(zip([Path(f) for f in frames],
+                            [Path(lbl) for lbl in label_dir]))
     contoh = {nama: {"h": [], "s": [], "v": []} for nama in C.YOLO_KELAS}
-    daftar = sorted(Path(frames).glob("*.jpg"))[:batas]
-    for berkas in daftar:
+    daftar = []
+    for folder_frame, folder_label in pasangan:
+        for berkas in sorted(folder_frame.glob("*.jpg"))[:batas]:
+            daftar.append((berkas, folder_label))
+    for berkas, label_dir in daftar:
         img = cv2.imread(str(berkas))
         if img is None:
             continue
         tinggi, lebar = img.shape[:2]
         hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
         for nama, x1, y1, x2, y2 in baca_label_yolo(
-                Path(label_dir) / (berkas.stem + ".txt"), lebar, tinggi):
+                label_dir / (berkas.stem + ".txt"), lebar, tinggi):
             potong = hsv[max(0, y1):y2, max(0, x1):x2]
             if potong.size == 0:
                 continue
@@ -130,7 +142,8 @@ def kalibrasi(frames, label_dir, out, batas):
 
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     Path(out).write_text(json.dumps(hasil, indent=1), encoding="utf-8")
-    print(f"ambang HSV ditulis ke {out} (dari {len(daftar)} frame)")
+    print(f"ambang HSV ditulis ke {out} (dari {len(daftar)} frame; "
+          + ", ".join(f.name for f, _ in pasangan) + ")")
 
 
 def deteksi(img, warna, min_luas=MIN_LUAS):
@@ -189,8 +202,10 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="mode", required=True)
 
     k = sub.add_parser("kalibrasi", help="ambil ambang HSV dari kotak anotasi")
-    k.add_argument("--frames", required=True, help="folder frame sesi latih")
-    k.add_argument("--label", required=True, help="folder label YOLO sesi latih")
+    k.add_argument("--frames", required=True, nargs="+",
+                   help="folder frame sesi latih (boleh lebih dari satu)")
+    k.add_argument("--label", required=True, nargs="+",
+                   help="folder label YOLO, pasangan --frames")
     k.add_argument("--out", default="data/uji/baseline/warna.json")
     k.add_argument("--batas", type=int, default=60, help="maksimum frame dibaca")
 

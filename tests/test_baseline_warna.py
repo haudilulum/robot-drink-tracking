@@ -71,6 +71,24 @@ class TesRentangHue(unittest.TestCase):
         self.assertLessEqual(hi - lo, 40, "hue tidak boleh melebar ke semua warna")
         self.assertIn("fanta", data)          # tanpa contoh -> ambang bawaan
 
+    def test_kalibrasi_dua_sesi(self):
+        # dua folder sesi latih sekaligus: hitungan frame dijumlah
+        img = np.zeros((100, 100, 3), np.uint8)
+        img[20:80, 40:60] = (0, 128, 255)
+        tmp = Path(tempfile.mkdtemp())
+        for sesi in ("S1", "S2"):
+            (tmp / "frame" / sesi).mkdir(parents=True)
+            (tmp / "label" / sesi).mkdir(parents=True)
+            cv2.imwrite(str(tmp / "frame" / sesi / "frame_0001.jpg"), img)
+            (tmp / "label" / sesi / "frame_0001.txt").write_text(
+                "1 0.5 0.5 0.2 0.6\n")
+        out = tmp / "warna.json"
+        B.kalibrasi([tmp / "frame" / "S1", tmp / "frame" / "S2"],
+                    [tmp / "label" / "S1", tmp / "label" / "S2"], out, 60)
+        data = json.loads(out.read_text())
+        self.assertTrue(data["teh"])
+        self.assertEqual(len(data["teh"]), 1)     # kedua sesi tergabung
+
 
 if __name__ == "__main__":
     unittest.main()

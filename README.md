@@ -590,6 +590,12 @@ Aturan anotasi:
   --out data/uji/baseline/warna.json
 ```
 
+`--frames`/`--label` boleh berisi beberapa sesi latih sekaligus (mis.
+`--frames data/uji/frame/S1 data/uji/frame/S2 --label data/uji/label/S1 data/uji/label/S2`)
+supaya ambang tidak terlalu sempit ke kondisi satu pencahayaan — tetap **jangan**
+masukkan S3–S5 (data uji). Ini penting kalau S2 (redup) gagal total: ambang dari
+S1 (terang) punya `V>=52` yang membuang botol di S2.
+
 Skrip mencetak rentang hue yang dipilih, mis. `teh: hue 9-21 | S>=212 V>=230`.
 Rentang hue harus **sempit** (±20–40 derajat). Kalau keluar angka seperti
 `0-176` berarti kalibrasinya salah — di versi lama persentil 5–95 ikut
