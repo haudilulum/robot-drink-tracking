@@ -115,6 +115,33 @@ class TesLabelOtomatis(unittest.TestCase):
         self.assertEqual([k[0] for k in gt["frame_0000"]], ["fanta", "teh"])
         self.assertEqual(gt["frame_0002"], [])
 
+    # ---- folder & multi-sesi -------------------------------------------
+    def test_folder_label_mengganti_frame(self):
+        self.assertEqual(L.folder_label(Path("/x/data/uji/frame/S1")),
+                         Path("/x/data/uji/label/S1"))
+        self.assertEqual(L.folder_label(Path("/x/data/uji/frame")),
+                         Path("/x/data/uji/label"))
+
+    def test_cari_sesi_dua_subfolder_dan_output(self):
+        induk = self.tmp / "data" / "uji" / "frame"
+        for sesi in ("S1", "S2"):
+            (induk / sesi).mkdir(parents=True)
+            cv2.imwrite(str(induk / sesi / "frame_0001.png"),
+                        np.full((32, 32, 3), 50, np.uint8))
+        sesi = L.cari_sesi(induk)
+        self.assertEqual([p.name for p, _ in sesi], ["S1", "S2"])
+        self.assertEqual([o for _, o in sesi],
+                         [self.tmp / "data/uji/label/S1",
+                          self.tmp / "data/uji/label/S2"])
+
+    def test_cari_sesi_tunggal(self):
+        self.assertEqual(L.cari_sesi(self.frames)[0][0], self.frames)
+
+    def test_folder_tanpa_gambar_kosong(self):
+        kosong = self.tmp / "kosong"
+        (kosong / "S1").mkdir(parents=True)
+        self.assertEqual(L.cari_sesi(kosong), [])
+
 
 if __name__ == "__main__":
     unittest.main()

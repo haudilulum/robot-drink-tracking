@@ -515,11 +515,15 @@ setelah anotasi dimulai):
 **draf otomatis** dulu dengan model, lalu koreksi manual di labelImg:
 
 ```bash
-for s in S1 S2 S3 S4 S5; do
-  .venv/bin/python scripts/label_otomatis.py --frames data/uji/frame/$s \
-    --out data/uji/label/$s --pratinjau
-done
+# semua sesi (S1..S5) sekaligus, satu perintah
+.venv/bin/python scripts/label_otomatis.py --pratinjau
 ```
+
+Tanpa `--frames`, skrip memakai `data/uji/frame` (atau
+`hasil_pi/data/uji/frame` di laptop) dan memproses semua subfolder sesi;
+tanpa `--out`, keluarannya `data/uji/label/S1..S5` (kata `frame` diganti
+`label`). Satu sesi saja: `--frames data/uji/frame/S3 --out
+data/uji/label/S3`.
 
 > **Interpreter.** OpenCV hanya ada di `.venv` repo. Kalau terlanjur memakai
 > `python3` biasa, skrip `scripts/` otomatis menjalankan ulang dirinya dengan
@@ -535,9 +539,9 @@ dulu frame-nya lalu jalankan skrip yang sama di laptop.
 # di laptop, dari folder repo
 python3 scripts/ambil_data.py --host raspberrypi.local --user pi
 # frame ada di hasil_pi/data/uji/frame/<sesi>/
-.venv/bin/python scripts/label_otomatis.py \
-  --frames hasil_pi/data/uji/frame/S1 --out hasil_pi/data/uji/label/S1 --pratinjau
-# Windows: .venv\Scripts\python.exe scripts\label_otomatis.py ...
+.venv/bin/python scripts/label_otomatis.py --pratinjau
+# -> hasil_pi/data/uji/label/S1..S5
+# Windows: .venv\Scripts\python.exe scripts\label_otomatis.py --pratinjau
 ```
 
 Label hasil koreksi di laptop tetap bisa dipakai untuk evaluasi di laptop juga

@@ -17,13 +17,15 @@ Supaya pemeriksaan cepat, skrip ini juga menulis:
 Berkas label yang sudah ada TIDAK ditimpa (bisa jadi sudah dikoreksi manual);
 pakai --timpa kalau memang ingin mengulang.
 
-Contoh:
+Contoh — semua sesi (S1..S5) sekaligus, satu perintah:
+    python3 scripts/label_otomatis.py --pratinjau
+    # -> data/uji/frame/S1..S5  =>  data/uji/label/S1..S5
+
+Atau pilih folder sendiri (satu sesi / folder induk berisi subfolder sesi):
+    python3 scripts/label_otomatis.py --frames data/uji/frame \\
+        --out data/uji/label --pratinjau
     python3 scripts/label_otomatis.py --frames data/uji/frame/S1 \\
-        --out data/uji/label/S1 --pratinjau
-    for s in S1 S2 S3 S4 S5; do
-      python3 scripts/label_otomatis.py --frames data/uji/frame/$s \\
-        --out data/uji/label/$s
-    done
+        --out data/uji/label/S1
 """
 import argparse
 import csv
@@ -47,6 +49,43 @@ WARNA = {"fanta": (0, 140, 255), "teh": (0, 200, 0)}     # BGR, sama dengan debu
 def daftar_frame(folder):
     return sorted(p for p in Path(folder).iterdir()
                   if p.suffix.lower() in EKSTENSI)
+
+
+def cari_folder_frame(akar, cwd=None):
+    """Folder frame terlengkap: data/uji/frame atau hasil_pi/data/uji/frame."""
+    cwd = Path(cwd) if cwd else Path.cwd()
+    kandidat = [cwd / "data/uji/frame", cwd / "hasil_pi/data/uji/frame",
+                akar / "data/uji/frame", akar / "hasil_pi/data/uji/frame"]
+    for k in kandidat:
+        if k.is_dir() and cari_sesi(k):
+            return k
+    return None
+
+
+def cari_sesi(folder):
+    """(folder_frame, folder_label) untuk satu sesi atau semua subfoldernya.
+
+    folder berisi gambar      -> satu sesi
+    folder berisi subfolder   -> tiap subfolder (S1..S5) satu sesi
+    """
+    folder = Path(folder)
+    if daftar_frame(folder):
+        return [(folder, folder_label(folder))]
+    sesi = []
+    for sub in sorted(p for p in folder.iterdir() if p.is_dir()):
+        if daftar_frame(sub):
+            sesi.append((sub, folder_label(sub)))
+    return sesi
+
+
+def folder_label(folder_frame):
+    """.../frame/S1 -> .../label/S1 ; .../frame -> .../label ; lainnya -> +'label'."""
+    bagian = list(Path(folder_frame).parts)
+    for i in range(len(bagian) - 1, -1, -1):
+        if bagian[i] == "frame":
+            bagian[i] = "label"
+            return Path(*bagian)
+    return Path(folder_frame).parent / "label" / Path(folder_frame).name
 
 
 def ke_yolo(d):
@@ -138,8 +177,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(
         description="Pre-label frame dengan model YOLO -> label format YOLO "
                     "(DRAF, wajib dikoreksi manual di labelImg)")
-    ap.add_argument("--frames", required=True, help="folder frame (.jpg/.png)")
-    ap.add_argument("--out", required=True, help="folder label keluaran")
+    ap.add_argument("--frames", default=None,
+                    help="folder frame (.jpg/.png), satu sesi atau induk berisi "
+                         "subfolder sesi (S1..S5). Default: data/uji/frame "
+                         "(atau hasil_pi/data/uji/frame) yang ada")
+    ap.add_argument("--out", default=None,
+                    help="folder label keluaran. Default: 'frame' diganti 'label' "
+                         "di samping folder frame (mis. data/uji/label/S1)")
     ap.add_argument("--model", default=str(AKAR / C.YOLO_MODEL_PATH))
     ap.add_argument("--conf", type=float, default=0.25,
                     help="skor minimum kotak ditulis (default %(default)s; "
@@ -155,24 +199,44 @@ def main(argv=None):
                     help="simpan gambar berkotak ke <out>/_pratinjau/")
     args = ap.parse_args(argv)
 
+    if args.frames is None:
+        args.frames = cari_folder_frame(AKAR)
+        if args.frames is None:
+            sys.exit("folder frame tidak ditemukan: buat data/uji/frame/S1..S5 "
+                     "(atau tarik dulu: python3 scripts/ambil_data.py --host ...)")
+        print(f"frames: {args.frames}")
     if not Path(args.frames).is_dir():
         sys.exit(f"folder frame tidak ada: {args.frames}")
+    sesi = cari_sesi(args.frames)
+    if not sesi:
+        sys.exit(f"tidak ada gambar (.jpg/.png) di {args.frames} atau subfoldernya")
+    if args.out and len(sesi) > 1:
+        # --out untuk banyak sesi = folder induk, tiap sesi dapat subfolder nama
+        sesi = [(f, Path(args.out) / f.name) for f, _ in sesi]
+    elif args.out:
+        sesi = [(sesi[0][0], Path(args.out))]
     # YoloDetector menyaring pada C.CONF_MIN; turunkan supaya --conf berlaku.
     C.CONF_MIN = min(C.CONF_MIN, args.conf)
     if args.imgsz:
         C.YOLO_IMGSZ = args.imgsz
     det = vision.YoloDetector(path=args.model)
 
-    h = label_folder(args.frames, args.out, det, conf=args.conf,
-                     periksa=args.periksa, timpa=args.timpa,
-                     pratinjau=args.pratinjau)
-    if h["frame"] == 0:
-        sys.exit(f"tidak ada gambar di {args.frames}")
-    print(f"{h['frame']} frame -> {args.out}")
-    print(f"  ditulis {h['ditulis']} ({h['kotak']} kotak), "
-          f"dilewati (sudah ada) {h['dilewati']}, gagal baca {h['gagal_baca']}")
-    print(f"  kosong {h['kosong']}, perlu diperiksa {h['periksa']} "
-          f"-> lihat {Path(args.out) / '_periksa.csv'}")
+    total = {"frame": 0, "ditulis": 0, "dilewati": 0, "kosong": 0,
+             "periksa": 0, "kotak": 0, "gagal_baca": 0}
+    for folder_frame, folder_out in sesi:
+        h = label_folder(folder_frame, folder_out, det, conf=args.conf,
+                         periksa=args.periksa, timpa=args.timpa,
+                         pratinjau=args.pratinjau)
+        for k in total:
+            total[k] += h[k]
+        print(f"[{Path(folder_frame).name}] {h['frame']} frame -> {folder_out}: "
+              f"ditulis {h['ditulis']} ({h['kotak']} kotak), "
+              f"dilewati {h['dilewati']}, kosong {h['kosong']}, "
+              f"PERIKSA {h['periksa']}"
+              + (f", gagal baca {h['gagal_baca']}" if h["gagal_baca"] else ""))
+    print(f"TOTAL {len(sesi)} sesi: {total['frame']} frame, {total['kotak']} kotak, "
+          f"{total['ditulis']} ditulis, {total['dilewati']} dilewati, "
+          f"{total['periksa']} perlu diperiksa")
     print("  INGAT: ini draf. Buka di labelImg (format YOLO, classes.txt di "
           "folder yang sama) dan koreksi SEMUA frame sebelum dipakai sebagai GT.")
     return 0

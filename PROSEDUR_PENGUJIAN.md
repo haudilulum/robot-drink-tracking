@@ -54,8 +54,9 @@ diulang** — jangan mencampur data dari dua konfigurasi.
    Jangan mengubah `--interval` setelah anotasi dimulai.
 3. Anotasi kotak botol (format YOLO, kelas `fanta`=0, `teh`=1) untuk
    **semua** botol dalam frame, simpan ke `data/uji/label/<sesi>/`. Draf boleh
-   dibuat `scripts/label_otomatis.py`, tetapi **setiap frame wajib diperiksa
-   dan dikoreksi manual** di labelImg; label mentah model tidak boleh dipakai
+   dibuat `scripts/label_otomatis.py` (satu perintah untuk S1..S5:
+   `.venv/bin/python scripts/label_otomatis.py --pratinjau`), tetapi
+   **setiap frame wajib diperiksa dan dikoreksi manual** di labelImg; label mentah model tidak boleh dipakai
    sebagai ground truth (bias: model dinilai dengan jawabannya sendiri).
    Catat di laporan bahwa anotasi = pre-label model + koreksi manual.
 4. Kalibrasi ambang warna baseline **hanya dari sesi latih** (S1–S2), lalu
