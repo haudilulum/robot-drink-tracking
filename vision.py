@@ -116,6 +116,8 @@ class YoloDetector(DetektorKamera):
     dalam piksel input, sisanya skor per kelas. Tidak perlu torch/ultralytics.
     """
 
+    aspek_min = 0.0               # 0 = tanpa saringan; diisi C.YOLO_ASPEK_MIN
+
     def __init__(self, kamera=None, path=None, aspek_min=None):
         super().__init__(kamera)
         self.aspek_min = (C.YOLO_ASPEK_MIN if aspek_min is None
