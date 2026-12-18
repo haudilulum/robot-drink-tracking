@@ -755,8 +755,14 @@ penyebab kegagalan, tabel deteksi) — menulis `ringkasan_statistik.md`:
    (n = 10 per sel).
 3. Shapiro–Wilk; bila tidak normal → Mann–Whitney U (AI vs baseline) dan
    Wilcoxon antar skenario; laporkan effect size (rank-biserial/Cliff's delta).
-4. Grafik: boxplot RMSE per skenario, kurva `cx` vs `t` satu trial, bar latency
-   320 vs 640, success rate + CI.
+4. Grafik (SVG, tanpa matplotlib): success rate + CI, boxplot RMSE per sesi,
+   F1 AI vs baseline, jejak `cx` vs `t` satu trial (`--contoh S4-03`):
+
+   ```bash
+   .venv/bin/python scripts/grafik.py --dir $D
+   ```
+
+   Hasil di `$D/grafik/*.svg` — bisa dibuka di browser atau disisipkan ke Word.
 5. Arsip: `tar czf uas_data_$(date +%F).tgz data/uji` (di Pi), atau tarik
    langsung ke laptop dengan `scripts/ambil_data.py` (lihat di bawah).
 
@@ -863,6 +869,7 @@ menabrak.
 | `scripts/diagnosa_baseline.py` | diagnosa baseline: `cov` warna, luas kontur, aspek per kotak GT |
 | `scripts/siapkan_trial.py` | Fase B: `hasil_trial.csv` 50 baris + `urutan_trial.txt` (blok acak, jarak S3 acak) |
 | `scripts/isi_hasil_trial.py` | isi `sukses`/`waktu_s` hasil_trial.csv dari CSV log (draf, verifikasi manual) |
+| `scripts/grafik.py` | grafik SVG Fase D (sukses+CI, boxplot RMSE, F1, cx vs t) |
 | `scripts/statistik.py` | ringkasan Fase D: rate+CI Wilson, RMSE+CI bootstrap, penyebab gagal, tabel deteksi |
 | `scripts/lihat_trial.py` | ringkas segmen state satu CSV log (untuk melihat kapan/kenapa berhenti) |
 | `scripts/hitung_trial.py` | RMSE `cx`, waktu, success rate dari CSV trial |
