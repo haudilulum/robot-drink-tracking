@@ -52,8 +52,12 @@ diulang** — jangan mencampur data dari dua konfigurasi.
        --out data/uji/frame/S1 --interval 2
    ```
    Jangan mengubah `--interval` setelah anotasi dimulai.
-3. Anotasi manual kotak botol (format YOLO, kelas `fanta`=0, `teh`=1) untuk
-   **semua** botol dalam frame, simpan ke `data/uji/label/<sesi>/`.
+3. Anotasi kotak botol (format YOLO, kelas `fanta`=0, `teh`=1) untuk
+   **semua** botol dalam frame, simpan ke `data/uji/label/<sesi>/`. Draf boleh
+   dibuat `scripts/label_otomatis.py`, tetapi **setiap frame wajib diperiksa
+   dan dikoreksi manual** di labelImg; label mentah model tidak boleh dipakai
+   sebagai ground truth (bias: model dinilai dengan jawabannya sendiri).
+   Catat di laporan bahwa anotasi = pre-label model + koreksi manual.
 4. Kalibrasi ambang warna baseline **hanya dari sesi latih** (S1–S2), lalu
    jalankan baseline pada semua sesi:
    ```bash
@@ -181,6 +185,7 @@ Komputasi:
 | Skrip | Fungsi |
 |---|---|
 | `scripts/potong_frame.py` | potong video sesi jadi frame .jpg interval tetap |
+| `scripts/label_otomatis.py` | draf label YOLO dari model (wajib dikoreksi manual) + `_periksa.csv` |
 | `scripts/baseline_warna.py` | baseline konvensional: `kalibrasi` ambang HSV dari anotasi, lalu `deteksi` |
 | `scripts/deteksi_yolo.py` | jalankan model ONNX pada folder frame → CSV prediksi |
 | `scripts/hitung_deteksi.py` | precision/recall/F1 per sesi & per blok (IoU 0,5) |

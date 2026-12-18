@@ -511,7 +511,33 @@ python3 scripts/potong_frame.py --video data/uji/video/S1.mp4 \
 
 180 detik → ±90 frame per sesi (±450 frame total).
 
-**A3. Anotasi manual** (labelImg, format YOLO) ke `data/uji/label/<sesi>/`:
+**A3. Anotasi** (format YOLO) ke `data/uji/label/<sesi>/`. Supaya cepat, buat
+**draf otomatis** dulu dengan model, lalu koreksi manual di labelImg:
+
+```bash
+for s in S1 S2 S3 S4 S5; do
+  python3 scripts/label_otomatis.py --frames data/uji/frame/$s \
+    --out data/uji/label/$s --pratinjau
+done
+```
+
+Skrip menulis satu `.txt` per frame (frame tanpa botol = berkas kosong),
+`classes.txt` (0 = fanta, 1 = teh) untuk labelImg, `_pratinjau/` (gambar
+berkotak), dan `_periksa.csv`: frame berstatus `PERIKSA` (kosong, skor
+< 0,50, atau kotak menyentuh tepi) dibuka lebih dulu. Label yang sudah ada
+**tidak ditimpa** — skrip aman dijalankan ulang setelah sebagian dikoreksi
+(`--timpa` untuk mengulang dari awal). Opsi: `--conf` (default 0,25, sengaja di
+bawah `CONF_MIN` robot agar botol samar tetap muncul untuk dinilai),
+`--periksa`, `--imgsz`, `--model`.
+
+> **Wajib dikoreksi semua.** Draf dibuat oleh model yang sama dengan yang
+> dinilai; kalau dipakai mentah sebagai ground truth, kesalahan model ikut
+> jadi "kunci jawaban" dan precision/recall AI menjadi terlalu tinggi. Buka
+> labelImg → *Open Dir* `data/uji/frame/<sesi>`, *Change Save Dir*
+> `data/uji/label/<sesi>`, pilih format **YOLO**, lalu periksa setiap frame:
+> tambah botol yang terlewat, hapus kotak salah, rapatkan kotak, perbaiki kelas.
+
+Aturan anotasi:
 
 - kelas **0 = fanta**, **1 = teh** (harus sama dengan `YOLO_KELAS` di config);
 - anotasi **semua** botol di frame, bukan hanya target;
@@ -732,6 +758,7 @@ menabrak.
 | `scripts/deteksi_yolo.py` | prediksi model ONNX per frame → CSV |
 | `scripts/hitung_deteksi.py` | precision/recall/F1 per sesi dan per blok |
 | `scripts/hitung_trial.py` | RMSE `cx`, waktu, success rate dari CSV trial |
+| `scripts/label_otomatis.py` | draf label YOLO dari model + daftar frame yang perlu diperiksa |
 | `scripts/ambil_data.py` | (di laptop) tarik `data/uji` dari Pi lewat SSH + sha256 |
 | `PROSEDUR_PENGUJIAN.md` | langkah pengambilan data sesuai ketentuan UAS |
 | `tests/` | 74 unit test + `uji_integrasi_dunia.py` (loop tertutup) + `sim_perilaku.py` (simulasi latensi deteksi) |
