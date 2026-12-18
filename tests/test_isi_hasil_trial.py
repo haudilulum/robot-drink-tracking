@@ -42,6 +42,17 @@ class TesSimpulkan(unittest.TestCase):
         self.assertEqual(hasil[0], 0)
         self.assertIn("rintangan", hasil[2])
 
+    def test_idle_setelah_dekati_jarak_22_sukses(self):
+        hasil = I.simpulkan([baris(5.0, "DEKATI", "0.52", "0.14", "22.0"),
+                             baris(5.1, "IDLE")])
+        self.assertEqual(hasil[0], 1)
+        self.assertIn("verifikasi", hasil[2])
+
+    def test_idle_setelah_dekati_jauh_gagal(self):
+        hasil = I.simpulkan([baris(5.0, "DEKATI", "0.50", "0.05", "80.0"),
+                             baris(5.1, "IDLE")])
+        self.assertEqual(hasil[0], 0)
+
     def test_tidak_pernah_dekati(self):
         hasil = I.simpulkan([baris(1.0, "CARI"), baris(60.0, "CARI")])
         self.assertEqual(hasil[0], 0)

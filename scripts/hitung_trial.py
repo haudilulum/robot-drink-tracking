@@ -88,17 +88,20 @@ def main(argv=None):
     per_skenario = {}
     for b in baris:
         per_skenario.setdefault(b[1], []).append(b)
-    print(f"{'sesi':>5} {'n':>3} {'RMSE':>7} {'SD':>7} {'detik':>6} {'sukses':>7}")
+    print(f"{'sesi':>5} {'n':>3} {'RMSE':>7} {'SD':>7} {'dekati':>7} "
+          f"{'total':>6} {'sukses':>7}")
     for sesi, isi in sorted(per_skenario.items()):
         rm = [float(b[3]) for b in isi if b[3] != ""]
-        lama = [float(b[4]) for b in isi]
+        lama = [float(b[4]) for b in isi]           # detik di state DEKATI
+        total = [float(b[5]) for b in isi]          # durasi seluruh log
         sukses = [b[6] for b in isi if b[6] != ""]
         rata = f"{statistics.mean(rm):.4f}" if rm else "-"
         sd = f"{statistics.stdev(rm):.4f}" if len(rm) > 1 else "-"
         persen = (f"{100 * sum(sukses) / len(sukses):.0f}%"
                   if sukses else "-")
         print(f"{sesi:>5} {len(isi):>3} {rata:>7} {sd:>7} "
-              f"{statistics.mean(lama):>6.1f} {persen:>7}")
+              f"{statistics.mean(lama):>7.1f} "
+              f"{statistics.mean(total):>6.1f} {persen:>7}")
     return 0
 
 

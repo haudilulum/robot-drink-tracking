@@ -42,35 +42,45 @@ def baca_log(path):
 
 
 def simpulkan(baris):
-    """-> (sukses 0/1/None, waktu_s, catatan)."""
+    """-> (sukses 0/1, waktu_s, catatan).
+
+    Log hanya merekam state, bukan alasan berhenti. Dari DEKATI hanya ada dua
+    jalan ke IDLE: `sampai()` (sukses) atau `gagal()` karena rintangan. Karena
+    itu IDLE setelah DEKATI tanpa gejala rintangan dianggap sampai, dan jarak
+    terakhir yang tercatat dipakai untuk memeriksa kriteria <= 25 cm.
+    """
     if not baris:
         return 0, "", "auto: log kosong"
-    idx_dekati = [i for i, b in enumerate(baris) if b["state"] == "DEKATI"]
-    if not idx_dekati:
-        akhir = baris[-1]["state"]
-        return 0, baris[-1]["t_s"], f"auto: tidak pernah DEKATI (akhir {akhir})"
-    i = idx_dekati[-1]
-    ekor = baris[i:]
+    dekati = [i for i, b in enumerate(baris) if b["state"] == "DEKATI"]
+    if not dekati:
+        return 0, baris[-1]["t_s"], f"auto: tidak pernah DEKATI (akhir {baris[-1]['state']})"
+    i = dekati[-1]
+    ekor = [baris[j] for j in dekati if j >= max(0, i - 9)]
     if baris[-1]["state"] != "IDLE":
         return 0, baris[-1]["t_s"], f"auto: belum berhenti (akhir {baris[-1]['state']})"
 
-    dekat = [b for b in baris[i:i + 6] if b.get("cx")]
-    lebar = [float(b["w"]) for b in dekat if b.get("w")]
-    cx_akhir = float(dekat[-1]["cx"]) if dekat else None
-    tengah = cx_akhir is not None and abs(cx_akhir - 0.5) <= C.US_TENGAH
-    terakhir = [b for b in dekat if b.get("jarak_cm")]
-    jarak = (float(terakhir[-1]["jarak_cm"]) if terakhir else None)
-    w = statistics.median(lebar[-3:]) if lebar else None
+    cx = next((float(b["cx"]) for b in reversed(ekor) if b.get("cx")), None)
+    w_list = [float(b["w"]) for b in ekor if b.get("w")]
+    w = statistics.median(w_list[-3:]) if w_list else None
+    jarak = next((float(b["jarak_cm"]) for b in reversed(ekor)
+                  if b.get("jarak_cm")), None)
+    tengah = cx is not None and abs(cx - 0.5) <= C.US_TENGAH
+    t_dec = baris[i]["t_s"]
 
-    if w is not None and w >= C.W_BERHENTI and (tengah or cx_akhir is None):
-        return 1, baris[i]["t_s"], f"auto: kotak w={w:.2f} (lebar berhenti)"
+    if jarak is not None and jarak <= C.JARAK_BERHENTI_CM and not tengah:
+        return 0, t_dec, f"auto: rintangan {jarak:.0f} cm, botol menyamping"
     if jarak is not None and jarak <= C.JARAK_BERHENTI_CM:
-        if tengah:
-            return 1, baris[i]["t_s"], f"auto: ultrasonik {jarak:.0f} cm"
-        return 0, baris[i]["t_s"], f"auto: rintangan {jarak:.0f} cm, botol menyamping"
-    if ekor and baris[-1]["state"] == "IDLE":
-        return 0, baris[i]["t_s"], "auto: IDLE setelah DEKATI tanpa syarat berhenti"
-    return 0, baris[-1]["t_s"], "auto: tidak sampai"
+        return 1, t_dec, f"auto: ultrasonik {jarak:.0f} cm"
+    if w is not None and w >= C.W_BERHENTI and tengah:
+        return 1, t_dec, f"auto: kotak w={w:.2f} (lebar berhenti)"
+    if jarak is not None and jarak <= 25.0:
+        return 1, t_dec, (f"auto: berhenti setelah DEKATI, jarak {jarak:.0f} cm "
+                          "(verifikasi)")
+    if w is not None and w >= 0.16 and tengah:
+        return 1, t_dec, (f"auto: berhenti setelah DEKATI, w={w:.2f} "
+                          "(verifikasi)")
+    return 0, t_dec, (f"auto: berhenti setelah DEKATI tanpa syarat dekat "
+                      f"(jarak {jarak}, cx {cx}, w {w}) — cek")
 
 
 def main(argv=None):
