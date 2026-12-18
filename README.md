@@ -700,6 +700,15 @@ Kode trial: `S1-01` … `S5-10` (50 berkas). Urutan ulangan diacak; trial gagal
 **tetap disimpan**; salah prosedur diulang dengan kode yang sama; untuk S5
 catat bila target tertukar.
 
+Kolom `sukses`/`waktu_s` bisa diisi otomatis dari CSV log sebagai **draf**
+(aturannya mengikuti jalur berhenti `main.py`; "nabrak/tidak" tetap harus
+diverifikasi dengan rekaman):
+
+```bash
+.venv/bin/python scripts/isi_hasil_trial.py            # pratinjau
+.venv/bin/python scripts/isi_hasil_trial.py --tulis    # simpan
+```
+
 Hitung metrik otomatis:
 
 ```bash
@@ -846,6 +855,7 @@ menabrak.
 | `scripts/hitung_deteksi.py` | precision/recall/F1 per sesi dan per blok |
 | `scripts/diagnosa_baseline.py` | diagnosa baseline: `cov` warna, luas kontur, aspek per kotak GT |
 | `scripts/siapkan_trial.py` | Fase B: `hasil_trial.csv` 50 baris + `urutan_trial.txt` (blok acak, jarak S3 acak) |
+| `scripts/isi_hasil_trial.py` | isi `sukses`/`waktu_s` hasil_trial.csv dari CSV log (draf, verifikasi manual) |
 | `scripts/hitung_trial.py` | RMSE `cx`, waktu, success rate dari CSV trial |
 | `scripts/label_otomatis.py` | draf label YOLO dari model + daftar frame yang perlu diperiksa |
 | `scripts/cek_label.py` | validasi label hasil koreksi: format, kelas, koordinat, kotak dobel |
