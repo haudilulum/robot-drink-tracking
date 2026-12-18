@@ -116,8 +116,10 @@ class YoloDetector(DetektorKamera):
     dalam piksel input, sisanya skor per kelas. Tidak perlu torch/ultralytics.
     """
 
-    def __init__(self, kamera=None, path=None):
+    def __init__(self, kamera=None, path=None, aspek_min=None):
         super().__init__(kamera)
+        self.aspek_min = (C.YOLO_ASPEK_MIN if aspek_min is None
+                          else float(aspek_min))
         if not ADA_CV:
             raise RuntimeError(PESAN_TANPA_CV)
         path = path or C.YOLO_MODEL_PATH
@@ -155,6 +157,8 @@ class YoloDetector(DetektorKamera):
         hasil = []
         for i in np.array(simpan).flatten():
             x, y, bw, bh = kotak[int(i)]           # NMSBoxes butuh pojok kiri-atas,
+            if self.aspek_min and bw > 0 and bh / bw < self.aspek_min:
+                continue                           # melebar-pendek: bayangan/pantulan
             hasil.append(Deteksi(C.YOLO_KELAS[kelas[int(i)]],   # Deteksi butuh titik tengah
                                  C.clamp((x + bw / 2) / C.YOLO_IMGSZ, 0, 1),
                                  C.clamp((y + bh / 2) / C.YOLO_IMGSZ, 0, 1),

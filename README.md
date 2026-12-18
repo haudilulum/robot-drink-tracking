@@ -586,19 +586,33 @@ Aturan anotasi:
 
 ```bash
 .venv/bin/python scripts/baseline_warna.py kalibrasi \
-  --frames data/uji/frame/S1 --label data/uji/label/S1
+  --frames data/uji/frame/S1 --label data/uji/label/S1 \
+  --out data/uji/baseline/warna.json
 ```
 
-**A5. Jalankan baseline di semua sesi:**
+Skrip mencetak rentang hue yang dipilih, mis. `teh: hue 9-21 | S>=212 V>=230`.
+Rentang hue harus **sempit** (±20–40 derajat). Kalau keluar angka seperti
+`0-176` berarti kalibrasinya salah — di versi lama persentil 5–95 ikut
+mengambil kedua ujung hue yang melingkar (merah di 0 dan 179), sehingga
+"teh" cocok dengan semua warna dan baseline menandai seluruh latar.
+
+**A5. Jalankan baseline di semua sesi:** (`--warna` wajib disebut kalau data
+tidak di `data/uji`, mis. `--warna hasil_pi/data/uji/baseline/warna.json`; kalau
+berkasnya tidak ada, skrip memakai ambang bawaan dan hasilnya tidak sah.)
 
 ```bash
 for s in S1 S2 S3 S4 S5; do
   .venv/bin/python scripts/baseline_warna.py deteksi --frames data/uji/frame/$s \
+    --warna data/uji/baseline/warna.json \
     --out data/uji/baseline/pred_$s.csv
 done
 ```
 
-**A6. Jalankan AI pada frame yang sama:**
+**A6. Jalankan AI pada frame yang sama:** (`deteksi_yolo.py` membuang kotak
+melebar-pendek `h/w < YOLO_ASPEK_MIN` (1,15) — botol berdiri selalu lebih
+tinggi daripada lebar, sedangkan bayangan/pantulannya muncul sebagai kotak
+pendek-melebar. Pakai `--aspek-min 0` untuk melihat hasil model mentah tanpa
+saringan, misalnya sebagai pembanding di laporan.)
 
 ```bash
 for s in S1 S2 S3 S4 S5; do

@@ -129,6 +129,11 @@ YOLO_MODEL_PATH = "models/teh_fanta.onnx"
 YOLO_KELAS = ["fanta", "teh"]     # = names di data.yaml Roboflow (indeks 0 = fanta)
 YOLO_IMGSZ = 320                 # 320 cukup; 640 terlalu berat untuk Pi 3B+
 YOLO_NMS = 0.45
+# Tolak kotak yang jelas bukan botol: botol berdiri berarti kotak lebih tinggi
+# dari lebar. Bayangan/pantulan di lantai muncul sebagai kotak melebar-pendek
+# (h/w ~0,4) dan dulu dihitung false positive (~1 per frame di sesi terang).
+# 0 = tanpa saringan. Dipakai juga oleh baseline_warna (ASPEK_MIN).
+YOLO_ASPEK_MIN = 1.15
 CONF_MIN = 0.35                  # ambang keyakinan deteksi
 YOLO_ALUR = True                # geser kotak dengan optical flow di antara deteksi
 YOLO_ASYNC_JEDA_S = 0.35        # jarak antar pemeriksaan; 0 = secepat thread mampu

@@ -22,9 +22,11 @@ def main(argv=None):
     ap.add_argument("--out", required=True, help="CSV keluaran")
     ap.add_argument("--model", default=C.YOLO_MODEL_PATH)
     ap.add_argument("--conf", type=float, default=C.CONF_MIN)
+    ap.add_argument("--aspek-min", type=float, default=C.YOLO_ASPEK_MIN,
+                    help="tolak kotak h/w di bawah ini (0 = tanpa saringan)")
     args = ap.parse_args(argv)
 
-    det = vision.YoloDetector(path=args.model)
+    det = vision.YoloDetector(path=args.model, aspek_min=args.aspek_min)
     daftar = sorted(Path(args.frames).glob("*.jpg"))
     if not daftar:
         sys.exit(f"tidak ada .jpg di {args.frames}")
