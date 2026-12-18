@@ -65,7 +65,7 @@ PUSATKAN_DEKAT = True       # <= JARAK_MULAI_PELAN_CM / dekat: putar di tempat d
                             # sampai |cx-0,5| <= CX_TOLERANSI, baru maju lagi.
                             # Tanpa ini robot maju miring: botol di samping ->
                             # berkas ultrasonik tidak mengenainya -> menabrak.
-SPEED_PUTAR = 0.35          # duty saat memutar badan untuk mencari (pelan = tidak blur)
+SPEED_PUTAR = 0.42          # duty saat memutar badan untuk mencari (pelan = tidak blur)
 W_MULAI_PELAN = 0.11        # lebar bbox / lebar frame saat mulai mengurangi gas
 W_BERHENTI = 0.18           # lebar bbox / lebar frame -> anggap sudah sampai
                             # Dari dataset v3: botol berdiri setinggi ~4,8x lebarnya;
@@ -90,7 +90,9 @@ US_TENGAH = 0.20            # |cx-0.5| <= ini: botol dianggap tepat di depan sen
 
 # ---------------------------------------------------------------- Pencarian (putar-periksa)
 SUDUT_LANGKAH = 30          # derajat per langkah putar
-DERAJAT_PER_DETIK = 60      # kecepatan putar terukur pada duty 0,35 (ukur ulang di lantai)
+DERAJAT_PER_DETIK = 72      # laju putar pada SPEED_PUTAR 0,42: 60 x 0,42/0,35.
+                            # Naik linier terhadap duty (asumsi); ukur ulang di lantai:
+                            # 360 derajat / detik yang dibutuhkan untuk satu putaran.
 MIN_PUTAR_S = 0.18          # kompensasi deadband motor saat mulai berputar
 JEDA_AWAL_S = 2.0           # setelah tombol ditekan: diam dulu, kamera melihat ke depan
 JEDA_PERIKSA_S = 3.0        # diam di tiap posisi: frame sesudah gerak masih blur,

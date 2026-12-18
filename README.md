@@ -355,7 +355,7 @@ Letakkan botol pada jarak yang Anda inginkan (mis. 35 cm dari kamera), jalankan
 `.venv/bin/python main.py --debug foto/debug`, baca `w=` saat kotak menempel di botol, lalu
 set `W_BERHENTI` ke angka itu dan `W_MULAI_PELAN` ≈ 0,6 × `W_BERHENTI`.
 
-**c. `SPEED_PUTAR` (0,35) dan `DERAJAT_PER_DETIK` (60)** — kecepatan putar saat
+**c. `SPEED_PUTAR` (0,42) dan `DERAJAT_PER_DETIK` (72)** — kecepatan putar saat
 mencari. Kalau `SPEED_PUTAR` diubah, ukur ulang `DERAJAT_PER_DETIK`: jalankan mode
 cari, hitung berapa detik robot berputar sampai 360° (12 langkah × 30°), lalu
 `DERAJAT_PER_DETIK = 360 / detik`. Menyapu lebih cepat dari ±45°/s membuat botol
