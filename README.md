@@ -829,6 +829,7 @@ menabrak.
 | `scripts/baseline_warna.py` | baseline deteksi warna (`kalibrasi` / `deteksi`) |
 | `scripts/deteksi_yolo.py` | prediksi model ONNX per frame → CSV |
 | `scripts/hitung_deteksi.py` | precision/recall/F1 per sesi dan per blok |
+| `scripts/diagnosa_baseline.py` | diagnosa baseline: `cov` warna, luas kontur, aspek per kotak GT |
 | `scripts/hitung_trial.py` | RMSE `cx`, waktu, success rate dari CSV trial |
 | `scripts/label_otomatis.py` | draf label YOLO dari model + daftar frame yang perlu diperiksa |
 | `scripts/cek_label.py` | validasi label hasil koreksi: format, kelas, koordinat, kotak dobel |
