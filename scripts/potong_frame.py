@@ -4,6 +4,9 @@ import argparse
 import sys
 from pathlib import Path
 
+import _interp
+_interp.siapkan()
+
 import cv2
 
 

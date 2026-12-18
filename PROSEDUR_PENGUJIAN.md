@@ -48,7 +48,7 @@ diulang** — jangan mencampur data dari dua konfigurasi.
    (simpan sebagai `data/uji/video/S1.mp4` … `S5.mp4`).
 2. Ekstrak frame dengan interval tetap (mis. 2 detik):
    ```bash
-   python3 scripts/potong_frame.py --video data/uji/video/S1.mp4 \
+   .venv/bin/python scripts/potong_frame.py --video data/uji/video/S1.mp4 \
        --out data/uji/frame/S1 --interval 2
    ```
    Jangan mengubah `--interval` setelah anotasi dimulai.
@@ -61,20 +61,20 @@ diulang** — jangan mencampur data dari dua konfigurasi.
 4. Kalibrasi ambang warna baseline **hanya dari sesi latih** (S1–S2), lalu
    jalankan baseline pada semua sesi:
    ```bash
-   python3 scripts/baseline_warna.py kalibrasi \
+   .venv/bin/python scripts/baseline_warna.py kalibrasi \
        --frames data/uji/frame/S1 --label data/uji/label/S1
-   python3 scripts/baseline_warna.py deteksi \
+   .venv/bin/python scripts/baseline_warna.py deteksi \
        --frames data/uji/frame/S3 --out data/uji/baseline/pred_S3.csv
    ```
 5. Prediksi AI pada frame yang sama:
    ```bash
-   python3 scripts/deteksi_yolo.py --frames data/uji/frame/S3 \
+   .venv/bin/python scripts/deteksi_yolo.py --frames data/uji/frame/S3 \
        --out data/uji/ai/pred_S3.csv
    ```
 6. Hitung TP/FP/FN (IoU ≥ 0,5), precision/recall/F1 per sesi per metode;
    `--blok 10` menghasilkan 10 baris trial per sesi (total 50 baris baseline):
    ```bash
-   python3 scripts/hitung_deteksi.py --frames data/uji/frame/S3 \
+   .venv/bin/python scripts/hitung_deteksi.py --frames data/uji/frame/S3 \
        --label data/uji/label/S3 \
        --pred baseline=data/uji/baseline/pred_S3.csv \
        --pred ai=data/uji/ai/pred_S3.csv \
@@ -90,7 +90,7 @@ Untuk setiap skenario, 10 ulangan. Satu trial:
 
 ```bash
 cd ~/robot-drink-tracking
-python3 main.py --log data/uji/S1-01.csv --seconds 60
+.venv/bin/python main.py --log data/uji/S1-01.csv --seconds 60
 ```
 
 Langkah per trial:
@@ -128,7 +128,7 @@ Kendali (dari CSV `--log`, hanya baris state `DEKATI`):
 - Waktu penyelesaian: `t_s` saat state berpindah ke `IDLE` setelah `SAMPAI`.
 - Semua metrik di atas dihitung otomatis dari CSV trial:
   ```bash
-  python3 scripts/hitung_trial.py --dir data/uji \
+  .venv/bin/python scripts/hitung_trial.py --dir data/uji \
       --hasil data/uji/hasil_trial.csv --out data/uji/tabel_kendali.csv
   ```
   Isi `hasil_trial.csv` dengan kolom `trial,sukses` (1/0) setelah menonton

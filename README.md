@@ -505,7 +505,7 @@ ffmpeg -f v4l2 -input_format mjpeg -video_size 640x480 -framerate 15 \
 setelah anotasi dimulai):
 
 ```bash
-python3 scripts/potong_frame.py --video data/uji/video/S1.mp4 \
+.venv/bin/python scripts/potong_frame.py --video data/uji/video/S1.mp4 \
   --out data/uji/frame/S1 --interval 2
 ```
 
@@ -516,10 +516,15 @@ python3 scripts/potong_frame.py --video data/uji/video/S1.mp4 \
 
 ```bash
 for s in S1 S2 S3 S4 S5; do
-  python3 scripts/label_otomatis.py --frames data/uji/frame/$s \
+  .venv/bin/python scripts/label_otomatis.py --frames data/uji/frame/$s \
     --out data/uji/label/$s --pratinjau
 done
 ```
+
+> **Interpreter.** Di Pi, OpenCV hanya ada di `.venv`, jadi pakai
+> `.venv/bin/python`. Kalau terlanjur memakai `python3`, skrip `scripts/`
+> otomatis menjalankan ulang dirinya dengan `.venv/bin/python`
+> (`scripts/_interp.py`); kalau `.venv` tidak ada, keluar dengan pesan.
 
 Skrip menulis satu `.txt` per frame (frame tanpa botol = berkas kosong),
 `classes.txt` (0 = fanta, 1 = teh) untuk labelImg, `_pratinjau/` (gambar
@@ -547,7 +552,7 @@ Aturan anotasi:
 **A4. Kalibrasi baseline warna** — hanya dari sesi latih (S1, S2):
 
 ```bash
-python3 scripts/baseline_warna.py kalibrasi \
+.venv/bin/python scripts/baseline_warna.py kalibrasi \
   --frames data/uji/frame/S1 --label data/uji/label/S1
 ```
 
@@ -555,7 +560,7 @@ python3 scripts/baseline_warna.py kalibrasi \
 
 ```bash
 for s in S1 S2 S3 S4 S5; do
-  python3 scripts/baseline_warna.py deteksi --frames data/uji/frame/$s \
+  .venv/bin/python scripts/baseline_warna.py deteksi --frames data/uji/frame/$s \
     --out data/uji/baseline/pred_$s.csv
 done
 ```
@@ -564,7 +569,7 @@ done
 
 ```bash
 for s in S1 S2 S3 S4 S5; do
-  python3 scripts/deteksi_yolo.py --frames data/uji/frame/$s \
+  .venv/bin/python scripts/deteksi_yolo.py --frames data/uji/frame/$s \
     --out data/uji/ai/pred_$s.csv
 done
 ```
@@ -574,7 +579,7 @@ done
 
 ```bash
 for s in S1 S2 S3 S4 S5; do
-  python3 scripts/hitung_deteksi.py --frames data/uji/frame/$s \
+  .venv/bin/python scripts/hitung_deteksi.py --frames data/uji/frame/$s \
     --label data/uji/label/$s \
     --pred baseline=data/uji/baseline/pred_$s.csv \
     --pred ai=data/uji/ai/pred_$s.csv \
@@ -591,7 +596,7 @@ botol penuh, baterai dicek, robot di titik start menghadap botol.
 Satu trial = satu perintah, lalu tekan tombol:
 
 ```bash
-python3 main.py --log data/uji/S1-01.csv --seconds 60
+.venv/bin/python main.py --log data/uji/S1-01.csv --seconds 60
 ```
 
 1. Tekan PB1 (teh) atau PB2 (fanta) sesuai skenario.
@@ -616,7 +621,7 @@ catat bila target tertukar.
 Hitung metrik otomatis:
 
 ```bash
-python3 scripts/hitung_trial.py --dir data/uji \
+.venv/bin/python scripts/hitung_trial.py --dir data/uji \
   --hasil data/uji/hasil_trial.csv --out data/uji/tabel_kendali.csv
 ```
 

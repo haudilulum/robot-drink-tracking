@@ -30,6 +30,9 @@ import csv
 import sys
 from pathlib import Path
 
+import _interp
+_interp.siapkan()
+
 import cv2
 
 AKAR = Path(__file__).resolve().parent.parent
