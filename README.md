@@ -621,6 +621,18 @@ for s in S1 S2 S3 S4 S5; do
 done
 ```
 
+**A8. Rinci kesalahan** (opsional, untuk pembahasan Fase D):
+
+```bash
+.venv/bin/python scripts/analisis_*.py
+```
+
+Memecah FP jadi `kelas_beda` (kotak benar, kelas salah), `dobel` (satu botol
+dua kotak), `latar`; dan FN jadi `kelas_beda`, `kotak_tidak_cocok` (kotak ada
+tapi IoU < 0,5), `terlewat`. Juga mencetak matriks konfusi GT→prediksi.
+Pakai ini sebelum menyimpulkan "model kurang akurat": precision 0,5 bisa
+berarti semua kotaknya benar tetapi kelasnya dobel, bukan model buta.
+
 ### Fase B — Trial kendali robot (50 trial AI)
 
 Sebelum tiap trial: lantai datar, lintasan bersih, jarak awal ditandai lakban,
