@@ -44,10 +44,10 @@ def baca_log(path):
 def simpulkan(baris):
     """-> (sukses 0/1, waktu_s, catatan).
 
-    Log hanya merekam state, bukan alasan berhenti. Dari DEKATI hanya ada dua
-    jalan ke IDLE: `sampai()` (sukses) atau `gagal()` karena rintangan. Karena
-    itu IDLE setelah DEKATI tanpa gejala rintangan dianggap sampai, dan jarak
-    terakhir yang tercatat dipakai untuk memeriksa kriteria <= 25 cm.
+    Log hanya merekam state, bukan alasan berhenti. Ke IDLE dari DEKATI ada
+    tiga jalan: `sampai()` (sukses), `gagal()` (rintangan/timeout), dan
+    tombol ditekan lagi. Tombol dikenali dari duty di baris DEKATI terakhir
+    yang belum nol (sampai/gagal selalu men-stop motor dulu).
     """
     if not baris:
         return 0, "", "auto: log kosong"
@@ -67,8 +67,23 @@ def simpulkan(baris):
     tengah = cx is not None and abs(cx - 0.5) <= C.US_TENGAH
     t_dec = baris[i]["t_s"]
 
+    # Robot yang diputus tombol (berhenti("tombol sama ditekan lagi")) tidak
+    # sempat memanggil sampai(): duty di baris DEKATI terakhir belum nol.
+    # sampai() dan gagal() selalu men-stop motor lebih dulu, jadi PWM nol.
+    # Pengecualian: gagal() rintangan sudah ditangani di atas (jarak <= 20).
+    try:
+        pwm = (float(baris[i].get("pwm_kiri") or 0.0),
+               float(baris[i].get("pwm_kanan") or 0.0))
+    except ValueError:
+        pwm = (0.0, 0.0)
+    manual = max(abs(pwm[0]), abs(pwm[1])) > 0.01
+
     if jarak is not None and jarak <= C.JARAK_BERHENTI_CM and not tengah:
         return 0, t_dec, f"auto: rintangan {jarak:.0f} cm, botol menyamping"
+    if manual:
+        return 0, t_dec, (f"auto: dihentikan tombol saat DEKATI "
+                          f"(pwm {pwm[0]:.2f}/{pwm[1]:.2f}, jarak {jarak}, "
+                          f"w {w}) — bukan sampai")
     if jarak is not None and jarak <= C.JARAK_BERHENTI_CM:
         return 1, t_dec, f"auto: ultrasonik {jarak:.0f} cm"
     if w is not None and w >= C.W_BERHENTI and tengah:

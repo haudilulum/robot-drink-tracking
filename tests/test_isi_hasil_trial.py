@@ -15,10 +15,10 @@ KOLOM = ["t_s", "state", "target", "label", "cx", "cy", "w", "conf",
          "jarak_cm", "pwm_kiri", "pwm_kanan"]
 
 
-def baris(t, state, cx="", w="", jarak=""):
+def baris(t, state, cx="", w="", jarak="", pwm="0.0"):
     return {"t_s": t, "state": state, "target": "teh", "label": "teh",
             "cx": cx, "cy": "0.5", "w": w, "conf": "0.9",
-            "jarak_cm": jarak, "pwm_kiri": "0.0", "pwm_kanan": "0.0"}
+            "jarak_cm": jarak, "pwm_kiri": pwm, "pwm_kanan": pwm}
 
 
 class TesSimpulkan(unittest.TestCase):
@@ -52,6 +52,14 @@ class TesSimpulkan(unittest.TestCase):
         hasil = I.simpulkan([baris(5.0, "DEKATI", "0.50", "0.05", "80.0"),
                              baris(5.1, "IDLE")])
         self.assertEqual(hasil[0], 0)
+
+    def test_dihentikan_tombol_bukan_sampai(self):
+        # S4-05: DEKATI berakhir di pwm 0.55/0.55, jarak 85 cm -> tombol
+        hasil = I.simpulkan([baris(13.6, "DEKATI", "0.40", "0.09", "85.6",
+                                  pwm="0.55"),
+                             baris(16.3, "IDLE")])
+        self.assertEqual(hasil[0], 0)
+        self.assertIn("dihentikan tombol", hasil[2])
 
     def test_tidak_pernah_dekati(self):
         hasil = I.simpulkan([baris(1.0, "CARI"), baris(60.0, "CARI")])
