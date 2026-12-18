@@ -25,14 +25,14 @@ class TesSimpulkan(unittest.TestCase):
     def test_sukses_ultrasonik(self):
         hasil = I.simpulkan([baris(1.0, "CARI"),
                              baris(5.0, "DEKATI", "0.50", "0.16", "19.0"),
-                             baris(5.2, "IDLE")])
+                             baris(5.3, "IDLE")])
         self.assertEqual(hasil[0], 1)
         self.assertAlmostEqual(hasil[1], 5.0)
         self.assertIn("ultrasonik", hasil[2])
 
     def test_sukses_lebar_kotak(self):
         hasil = I.simpulkan([baris(2.0, "DEKATI", "0.53", "0.20", "60.0"),
-                             baris(2.1, "IDLE")])
+                             baris(2.3, "IDLE")])
         self.assertEqual(hasil[0], 1)
         self.assertIn("lebar", hasil[2])
 
@@ -44,20 +44,20 @@ class TesSimpulkan(unittest.TestCase):
 
     def test_idle_setelah_dekati_jarak_22_sukses(self):
         hasil = I.simpulkan([baris(5.0, "DEKATI", "0.52", "0.14", "22.0"),
-                             baris(5.1, "IDLE")])
+                             baris(5.3, "IDLE")])
         self.assertEqual(hasil[0], 1)
         self.assertIn("verifikasi", hasil[2])
 
     def test_idle_setelah_dekati_jauh_gagal(self):
         hasil = I.simpulkan([baris(5.0, "DEKATI", "0.50", "0.05", "80.0"),
-                             baris(5.1, "IDLE")])
+                             baris(5.3, "IDLE")])
         self.assertEqual(hasil[0], 0)
 
     def test_dihentikan_tombol_bukan_sampai(self):
         # S4-05: DEKATI berakhir di pwm 0.55/0.55, jarak 85 cm -> tombol
         hasil = I.simpulkan([baris(13.6, "DEKATI", "0.40", "0.09", "85.6",
                                   pwm="0.55"),
-                             baris(16.3, "IDLE")])
+                             baris(13.7, "IDLE")])
         self.assertEqual(hasil[0], 0)
         self.assertIn("dihentikan tombol", hasil[2])
 
@@ -81,7 +81,7 @@ class TesSimpulkan(unittest.TestCase):
             w = csv.DictWriter(f, fieldnames=KOLOM)
             w.writeheader()
             w.writerows([baris(4.0, "DEKATI", "0.50", "0.16", "18.0"),
-                         baris(4.2, "IDLE")])
+                         baris(4.3, "IDLE")])
         self.assertEqual(I.main(["--dir", str(tmp), "--tulis"]), 0)
         with open(tmp / "hasil_trial.csv", newline="", encoding="utf-8") as f:
             b = list(csv.DictReader(f))[0]

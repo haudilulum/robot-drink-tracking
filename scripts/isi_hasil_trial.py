@@ -67,23 +67,26 @@ def simpulkan(baris):
     tengah = cx is not None and abs(cx - 0.5) <= C.US_TENGAH
     t_dec = baris[i]["t_s"]
 
-    # Robot yang diputus tombol (berhenti("tombol sama ditekan lagi")) tidak
-    # sempat memanggil sampai(): duty di baris DEKATI terakhir belum nol.
-    # sampai() dan gagal() selalu men-stop motor lebih dulu, jadi PWM nol.
-    # Pengecualian: gagal() rintangan sudah ditangani di atas (jarak <= 20).
-    try:
-        pwm = (float(baris[i].get("pwm_kiri") or 0.0),
-               float(baris[i].get("pwm_kanan") or 0.0))
-    except ValueError:
-        pwm = (0.0, 0.0)
-    manual = max(abs(pwm[0]), abs(pwm[1])) > 0.01
-
+    # Tombol ditekan lagi: berhenti() langsung ke IDLE tanpa jeda, jadi baris
+    # IDLE pertama datang ~1 periode loop (0.06-0.13 s). sampai() menidurkan
+    # robot PAUSE_SAMPAI_S (0.25 s) lebih dulu, jadi jaraknya >= 0.25 s.
+    # PWM baris DEKATI terakhir TIDAK bisa dipakai: sampai() berhenti di
+    # tengah iterasi yang tidak sempat dilog, jadi baris terakhir masih
+    # ber-PWM kecepatan maju (S4-03, S4-10 sama-sama pwm 0.35).
+    idle = next((j for j in range(i + 1, len(baris))
+                 if baris[j]["state"] == "IDLE"), None)
+    gap = baris[idle]["t_s"] - t_dec if idle is not None else 0.0
     if jarak is not None and jarak <= C.JARAK_BERHENTI_CM and not tengah:
         return 0, t_dec, f"auto: rintangan {jarak:.0f} cm, botol menyamping"
-    if manual:
+    if gap < 0.15:
+        awal = i
+        while awal > 0 and baris[awal - 1]["state"] == "DEKATI":
+            awal -= 1
+        if t_dec - baris[awal]["t_s"] >= C.TIMEOUT_DEKATI_S - 1.0:
+            return 0, t_dec, (f"auto: {C.TIMEOUT_DEKATI_S:.0f} s tidak sampai "
+                              "(timeout DEKATI)")
         return 0, t_dec, (f"auto: dihentikan tombol saat DEKATI "
-                          f"(pwm {pwm[0]:.2f}/{pwm[1]:.2f}, jarak {jarak}, "
-                          f"w {w}) — bukan sampai")
+                          f"(jarak {jarak}, w {w}) — bukan sampai")
     if jarak is not None and jarak <= C.JARAK_BERHENTI_CM:
         return 1, t_dec, f"auto: ultrasonik {jarak:.0f} cm"
     if w is not None and w >= C.W_BERHENTI and tengah:
