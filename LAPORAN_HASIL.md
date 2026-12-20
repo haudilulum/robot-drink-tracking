@@ -60,6 +60,24 @@ Rincian 28 kegagalan (dari kolom `catatan`):
 | Suhu | 43,5 °C |
 | `vcgencmd get_throttled` | 0x50000 (pernah undervoltage dan soft temp limit, bukan throttle aktif) |
 
+### Perbandingan ringkas
+
+| Metrik | Baseline (HSV) | AI usulan (YOLO) |
+|---|---|---|
+| RMSE | – (tidak diuji) | 0,1526 ± 0,0943 |
+| Success rate (%) | – (tidak diuji) | 44 (22/50; CI 95% 31–58) |
+| Latency (ms) | 258 | 3703 |
+| FPS | 3,9 | 0,27 |
+| CPU (%) | 123 | 400 |
+| RAM (MB) | 48 | 80 |
+
+Catatan: baseline tidak menjalani 50 trial kendali (hanya dievaluasi deteksi:
+P 0,262 / R 0,310 / F1 0,284), jadi RMSE dan success rate-nya tidak ada.
+Latency/FPS keduanya diukur di Raspberry Pi 3B+ dengan cv2 5.1.0: baseline
+91 frame S1 (`baseline_warna.deteksi`, median per frame), AI median 5
+inferensi ONNX input 320. CPU baseline dari `getrusage` (≈1 core), AI dari dua
+cuplikan `top` (318–400%, 4 core penuh).
+
 ## Pembahasan
 
 **Visi bukan penyebab kegagalan kendali.** Presisi 0,998, recall 0,986, F1
