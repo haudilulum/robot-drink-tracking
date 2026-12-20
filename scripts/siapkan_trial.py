@@ -59,6 +59,9 @@ def main(argv=None):
                     help="seed urutan acak (default 42)")
     ap.add_argument("--timpa", action="store_true",
                     help="timpa hasil_trial.csv yang sudah berisi data")
+    ap.add_argument("--vision", default=None,
+                    help="backend visi dimasukkan ke perintah (mis. warna "
+                         "untuk uji baseline)")
     args = ap.parse_args(argv)
 
     folder = cari_dir(args.dir)
@@ -94,6 +97,7 @@ def main(argv=None):
             baris_urutan.append(
                 f"  {b['trial']}  ->  .venv/bin/python main.py "
                 f"--log {folder}/{b['trial']}.csv --seconds 60"
+                + (f" --vision {args.vision}" if args.vision else "")
                 + (f"   (jarak awal {b['jarak_m']} m)" if s == "S3" else ""))
         baris_urutan.append("")
     (folder / "urutan_trial.txt").write_text("\n".join(baris_urutan) + "\n",

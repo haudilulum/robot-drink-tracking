@@ -657,6 +657,10 @@ berarti semua kotaknya benar tetapi kelasnya dobel, bukan model buta.
 
 ### Fase B — Trial kendali robot (50 trial AI)
 
+> Kalau laporan menuntut RMSE/success rate untuk baseline juga, jalankan loop
+> yang sama dengan `--vision warna` ke folder log terpisah — lihat
+> `PROSEDUR_PENGUJIAN.md` §11 (jangan pakai `data/uji/` supaya log AI aman).
+
 Siapkan dulu kerangka 50 trial: urutan blok sesi diacak (seed tetap), jarak
 awal S3 dibagi 1/2/3 m secara acak-berimbang, dan perintah `main.py` per kode
 trial sudah dituliskan:

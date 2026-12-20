@@ -12,6 +12,7 @@ Backend yang tersedia (pilih di config.VISION_BACKEND atau --vision):
 """
 
 import os
+import sys
 import threading
 import time
 
@@ -167,6 +168,44 @@ class YoloDetector(DetektorKamera):
                                  C.clamp(bw / C.YOLO_IMGSZ, 0, 1),
                                  C.clamp(bh / C.YOLO_IMGSZ, 0, 1),
                                  skor[int(i)]))
+        return hasil
+
+
+# ---------------------------------------------------------- backend warna (baseline)
+class WarnaDetector(DetektorKamera):
+    """Baseline HSV (`scripts/baseline_warna.py`) dengan antarmuka Deteksi.
+
+    Dipakai untuk uji robot-level metode pembanding: `main.py --vision warna`.
+    `conf` = kepenuhan kotak terhadap konturnya (0..1), sesuai skor baseline.
+    """
+
+    def __init__(self, kamera=None, warna_path=None):
+        super().__init__(kamera)
+        if not ADA_CV:
+            raise RuntimeError(PESAN_TANPA_CV)
+        scripts = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scripts")
+        if scripts not in sys.path:
+            sys.path.insert(0, scripts)
+        import baseline_warna
+        self._bw = baseline_warna
+        self.warna_path = warna_path or os.environ.get("WARNA_JSON", C.WARNA_PATH)
+        if not os.path.exists(self.warna_path):
+            raise RuntimeError(
+                f"ambang warna baseline belum ada: {self.warna_path}\n"
+                "jalankan baseline_warna.py kalibrasi (dari sesi latih) dulu")
+        self.warna = baseline_warna.muat_warna(self.warna_path)
+
+    def detect(self, frame):
+        if frame is None:
+            return []
+        tinggi, lebar = frame.shape[:2]
+        hasil = []
+        for k in self._bw.deteksi(frame, self.warna):
+            x1, y1, x2, y2 = k["x1"], k["y1"], k["x2"], k["y2"]
+            hasil.append(Deteksi(k["label"], (x1 + x2) / 2 / lebar,
+                                 (y1 + y2) / 2 / tinggi,
+                                 (x2 - x1) / lebar, (y2 - y1) / tinggi,
+                                 float(k["skor"])))
         return hasil
 
 
@@ -386,6 +425,8 @@ def make(backend=None, kamera=None):
     backend = backend or os.environ.get("VISION_BACKEND", C.VISION_BACKEND)
     if backend == "fake":
         return FakeDetector()
+    if backend == "warna":
+        return WarnaDetector(kamera if kamera is not None else Kamera())
     if backend != "yolo":
         raise ValueError(f"backend visi tidak dikenal: {backend}")
     if not ADA_CV:

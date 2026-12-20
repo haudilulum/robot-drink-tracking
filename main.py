@@ -380,13 +380,19 @@ def uji_foto(path, keluar=None):
     if frame is None:
         print(f"gambar tidak bisa dibaca: {path}")
         return 2
-    det = vision.YoloDetector()
+    if os.environ.get("VISION_BACKEND", C.VISION_BACKEND) == "warna":
+        det = vision.WarnaDetector()
+        saran = "  tidak ada kotak: cek warna.json / ambang hue hasil kalibrasi"
+    else:
+        det = vision.YoloDetector()
+        saran = ("  tidak ada kotak: cek CONF_MIN, YOLO_IMGSZ, "
+                 "atau versi OpenCV (harus 5.x)")
     daftar = det.detect(frame)
     print(f"{path}: {len(daftar)} deteksi (CONF_MIN={C.CONF_MIN})")
     for d in daftar:
         print(f"  {d}  <- w={d.w:.2f} (berhenti di {C.W_BERHENTI:.2f})")
     if not daftar:
-        print("  tidak ada kotak: cek CONF_MIN, YOLO_IMGSZ, atau versi OpenCV (harus 5.x)")
+        print(saran)
     if keluar:
         vision.cv2.imwrite(keluar, vision.gambar_debug(frame, daftar))
         print(f"gambar beranotasi -> {keluar}")
@@ -407,8 +413,10 @@ def main(argv=None):
                     help="simpan hasil --foto sebagai gambar beranotasi")
     ap.add_argument("--seconds", type=float, default=0, help="batas waktu uji (detik)")
     ap.add_argument("--vision", default=None,
-                    choices=["yolo", "fake"],
-                    help="backend visi (menimpa config)")
+                    choices=["yolo", "warna", "fake"],
+                    help="backend visi (menimpa config); warna = baseline HSV")
+    ap.add_argument("--warna", metavar="JSON", default=None,
+                    help="ambang warna baseline (untuk --vision warna)")
     ap.add_argument("--debug", metavar="DIR", default=None,
                     help="simpan frame beranotasi tiap N frame")
     ap.add_argument("--debug-setiap", type=int, default=15)
@@ -422,14 +430,15 @@ def main(argv=None):
 
     if args.kamera is not None:
         os.environ["KAMERA_INDEKS"] = str(args.kamera)
+    if args.vision:
+        os.environ["VISION_BACKEND"] = args.vision
+    if args.warna:
+        os.environ["WARNA_JSON"] = args.warna
     if args.foto:
         return uji_foto(args.foto, args.foto_keluar)
-
     if args.dry_run:
         os.environ["ROBOT_DRY"] = "1"
         os.environ["VISION_BACKEND"] = "fake"
-    elif args.vision:
-        os.environ["VISION_BACKEND"] = args.vision
     if args.no_motor:
         os.environ["ROBOT_DRY"] = "1"          # GPIO palsu, kamera + model tetap asli
     dry = os.environ.get("ROBOT_DRY") == "1"

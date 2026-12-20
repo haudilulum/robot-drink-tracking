@@ -15,7 +15,9 @@ trial disimpan (termasuk kegagalan), lalu dianalisis dengan statistik.
 Total **100 trial**. Baseline tidak mengendalikan robot karena laju deteksinya
 jauh di bawah kebutuhan kendali; ini dilaporkan sebagai temuan (sama seperti
 justifikasi pada laporan), bukan disembunyikan. Baris trial memakai skema
-kolom Tabel 2 ketentuan; kolom RMSE baseline diisi `n/a`.
+kolom Tabel 2 ketentuan; kolom RMSE baseline diisi `n/a`. Bila tabel memang
+harus berisi nilai robot-level untuk kedua metode, baseline bisa dijalankan
+dengan loop kendali yang sama lewat `--vision warna` — lihat §11.
 
 ## 2. Skenario
 
@@ -205,3 +207,49 @@ Komputasi:
 
 Fase A (rekam + ekstrak + anotasi) ±4 jam; Fase B 50 trial ±2 jam termasuk
 penataan ulang antar skenario; analisis ±1 jam.
+
+## 11. Uji baseline di level robot (opsional)
+
+Bagian ini hanya perlu bila tabel hasil wajib memuat RMSE dan success rate
+untuk baseline (bukan `n/a`). Loop kendali sama dipakai, detektornya diganti
+HSV: `main.py --vision warna` (kelas `vision.WarnaDetector`, ambang dari
+`baseline_warna.py`).
+
+1. Pastikan `data/uji/baseline/warna.json` ada di Pi (kalau belum, salin dari
+   laptop):
+
+   ```bash
+   scp hasil_pi/data/uji/baseline/warna.json \
+       pi@10.203.219.208:~/robot-drink-tracking/data/uji/baseline/
+   ```
+
+2. Siapkan kerangka trial di folder **terpisah** supaya log AI tidak tertimpa:
+
+   ```bash
+   .venv/bin/python scripts/siapkan_trial.py --dir data/uji/warna --vision warna
+   ```
+
+   `urutan_trial.txt` yang dihasilkan sudah memuat `--vision warna` pada tiap
+   perintah. Jangan pakai `data/uji/` (itu log AI).
+
+3. Jalankan 50 trial seperti Fase B (satu perintah per trial, tekan tombol,
+   jarak awal sesuai `urutan_trial.txt`).
+
+4. Tarik ke laptop lalu olah:
+
+   ```bash
+   python3 scripts/ambil_data.py --host raspberrypi.local --user pi --log
+   D=hasil_pi/data/uji/warna
+   .venv/bin/python scripts/isi_hasil_trial.py --dir $D --tulis --timpa
+   .venv/bin/python scripts/hitung_trial.py --dir $D --hasil $D/hasil_trial.csv \
+       --out $D/tabel_kendali.csv
+   .venv/bin/python scripts/statistik.py --dir $D
+   ```
+
+5. Isi Tabel 2 baris baseline dari `$D/hasil_trial.csv`; latency/FPS per trial
+   boleh memakai hasil pengukuran detektor (median 258 ms / 3,9 fps di Pi) karena
+   itu sifat detektornya, bukan per trial.
+
+Catatan: ambang warna tidak berubah (kalibrasi S1–S2). Karena recall baseline
+hanya 0,310 (TP 0 di S1, S2, S4), banyak trial diharapkan berakhir di `CARI`
+sampai 60 s (sukses 0) — itu hasil yang sah, bukan kegagalan prosedur.

@@ -126,6 +126,9 @@ VISION_BACKEND = "yolo"
 # YOLO_IMGSZ dengan ukuran input saat ekspor dan YOLO_KELAS dengan urutan kelas.
 # Arsitektur yang aman: YOLO11 nano/small (keluaran sama seperti YOLOv8).
 YOLO_MODEL_PATH = "models/teh_fanta.onnx"
+# Ambang HSV baseline (steps/scripts/baseline_warna.py kalibrasi) untuk
+# uji robot-level metode pembanding lewat `main.py --vision warna`.
+WARNA_PATH = "data/uji/baseline/warna.json"
 YOLO_KELAS = ["fanta", "teh"]     # = names di data.yaml Roboflow (indeks 0 = fanta)
 YOLO_IMGSZ = 320                 # 320 cukup; 640 terlalu berat untuk Pi 3B+
 YOLO_NMS = 0.45
